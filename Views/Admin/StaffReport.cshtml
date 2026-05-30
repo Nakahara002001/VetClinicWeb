@@ -1,0 +1,131 @@
+﻿@{
+    ViewData["Title"] = "Отчет по персоналу";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var doctorStats = ViewBag.DoctorStats as List<VetClinicWeb.Models.ViewModels.DoctorStatDto>;
+    var volunteerStats = ViewBag.VolunteerStats as List<VetClinicWeb.Models.ViewModels.VolunteerStatDto>;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">👥 Отчет по персоналу</h1>
+        <div>
+            <form id="pdfFormStaff" asp-action="ExportStaffReportPdf" method="post" style="display:inline">
+                <input type="hidden" name="startDate" value="@ViewBag.StartDate" />
+                <input type="hidden" name="endDate" value="@ViewBag.EndDate" />
+                @Html.AntiForgeryToken()
+                <button type="button" class="btn btn-danger"
+                        onclick="openPdfModal('pdfFormStaff','Отчёт по персоналу')">
+                    <i class="fas fa-file-pdf me-1"></i>Экспорт в PDF
+                </button>
+            </form>
+            <a href="@Url.Action("Analytics")" class="btn btn-outline-secondary ms-2">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Дата с</label>
+                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Дата по</label>
+                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">🔍 Показать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Итоговые карточки -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="alert alert-info">👨‍⚕️ Всего врачей: <strong>@ViewBag.TotalDoctors</strong></div>
+        </div>
+        <div class="col-md-6">
+            <div class="alert alert-success">🤝 Всего волонтеров: <strong>@ViewBag.TotalVolunteers</strong></div>
+        </div>
+    </div>
+
+    <!-- Врачи -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">👨‍⚕️ Врачи</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Врач</th>
+                            <th>Специализация</th>
+                            <th>Приемов</th>
+                            <th>Завершено</th>
+                            <th>Выручка</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (doctorStats != null && doctorStats.Any())
+                        {
+                            foreach (var doctor in doctorStats)
+                            {
+                                <tr>
+                                    <td>@doctor.DoctorName</td>
+                                    <td>@(doctor.Specialization ?? "—")</td>
+                                    <td>@doctor.TotalAppointments</td>
+                                    <td>@doctor.CompletedAppointments</td>
+                                    <td>@doctor.TotalRevenue.ToString("N0") сом</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="5" class="text-center">Нет данных</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Волонтеры -->
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">🤝 Волонтеры</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Волонтер</th>
+                            <th>Всего задач</th>
+                            <th>Завершено</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (volunteerStats != null && volunteerStats.Any())
+                        {
+                            foreach (var volunteer in volunteerStats)
+                            {
+                                <tr>
+                                    <td>@volunteer.VolunteerName</td>
+                                    <td>@volunteer.TotalTasks</td>
+                                    <td>@volunteer.CompletedTasks</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="3" class="text-center">Нет данных</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

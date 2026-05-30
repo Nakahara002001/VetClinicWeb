@@ -1,0 +1,97 @@
+﻿@model List<VetClinicWeb.Models.Service>
+@{
+    ViewData["Title"] = "Управление услугами";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+            ✅ @ok
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            ⚠️ @err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">💊 Управление услугами</h1>
+        <div>
+            <a href="@Url.Action("CreateService")" class="btn btn-success me-2">
+                ➕ Добавить услугу
+            </a>
+            <a href="@Url.Action("Dashboard")" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Название</th>
+                            <th>Описание</th>
+                            <th class="text-end">Цена (сом)</th>
+                            <th class="text-center">Длительность</th>
+                            <th class="text-center">Категория</th>
+                            <th class="text-center">Статус</th>
+                            <th class="text-center">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var service in Model)
+                        {
+                            <tr>
+                                <td><strong>@service.Name</strong></td>
+                                <td>@(service.Description?.Length > 60 ? service.Description.Substring(0, 60) + "..." : service.Description)</td>
+                                <td class="text-end fw-bold">@service.Price.ToString("N0")</td>
+                                <td class="text-center">@service.Duration мин</td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary">@(service.Category switch {
+                                        "Consultation" or "Консультация" => "Консультация",
+                                        "Vaccination" or "Вакцинация" => "Вакцинация",
+                                        "Surgery" or "Хирургия" => "Хирургия",
+                                        "Diagnostics" or "Диагностика" => "Диагностика",
+                                        "Procedure" or "Процедура" => "Процедура",
+                                        null => "—",
+                                        _ => service.Category
+                                    })</span>
+                                </td>
+                                <td class="text-center">
+                                    @if (service.IsActive)
+                                    {
+                                        <span class="badge bg-success">Активна</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Неактивна</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a href="@Url.Action("EditService", new { id = service.Id })" class="btn btn-sm btn-warning me-1">✏️</a>
+                                    <form asp-action="DeleteService" asp-route-id="@service.Id" method="post" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Деактивировать услугу?')">🗑️</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info mt-4 text-center">
+            <i class="fas fa-info-circle"></i> Услуги не найдены. Добавьте первую услугу!
+        </div>
+    }
+</div>

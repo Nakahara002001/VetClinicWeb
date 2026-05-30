@@ -1,0 +1,395 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject VetClinicWeb.Data.ApplicationDbContext _layoutDb
+@{
+    var curAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    int myAptCnt = 0;
+    int ntfCount  = 0;
+    string userName = "";
+    string userInitials = "";
+
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (int.TryParse(idStr, out var clientId))
+        {
+            // Активные записи (для бейджа «Мои записи»)
+            myAptCnt = await _layoutDb.Appointments
+                .CountAsync(a => a.ClientId == clientId
+                               && a.Status != "cancelled"
+                               && a.Status != "completed");
+
+            // ─── Счётчик уведомлений ───────────────────────
+            // 1. Отменённые за последние 7 дней
+            ntfCount += await _layoutDb.Appointments
+                .CountAsync(a => a.ClientId == clientId
+                               && a.Status == "cancelled"
+                               && a.AppointDate >= DateTime.Now.AddDays(-7));
+
+            // 2. Просроченные (ожидание, но дата уже прошла)
+            ntfCount += await _layoutDb.Appointments
+                .CountAsync(a => a.ClientId == clientId
+                               && a.Status == "waiting"
+                               && a.AppointDate < DateTime.Now);
+
+            // 3. Предстоящие в течение 2 дней (напоминание)
+            ntfCount += await _layoutDb.Appointments
+                .CountAsync(a => a.ClientId == clientId
+                               && a.Status == "waiting"
+                               && a.AppointDate >= DateTime.Now
+                               && a.AppointDate <= DateTime.Now.AddDays(2));
+
+            // 4. Просроченные вакцины питомцев
+            var animalIds = await _layoutDb.Animals
+                .Where(a => a.OwnerId == clientId)
+                .Select(a => a.Id)
+                .ToListAsync();
+
+            if (animalIds.Any())
+            {
+                var cardIds = await _layoutDb.MedicalCards
+                    .Where(mc => animalIds.Contains(mc.AnimalId))
+                    .Select(mc => mc.Id)
+                    .ToListAsync();
+
+                if (cardIds.Any())
+                {
+                    ntfCount += await _layoutDb.Vaccinations
+                        .CountAsync(v => cardIds.Contains(v.CardId)
+                                      && v.NextDueDate.HasValue
+                                      && v.NextDueDate.Value < DateTime.Today);
+                }
+            }
+        }
+        userName = User.Identity.Name ?? "";
+        var parts = userName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        userInitials = parts.Length >= 2
+            ? $"{char.ToUpper(parts[0][0])}{char.ToUpper(parts[1][0])}"
+            : userName.Length >= 1 ? userName[..Math.Min(2, userName.Length)].ToUpper() : "?";
+    }
+
+    string NavCls(params string[] actions) =>
+        actions.Contains(curAction) ? "sb-item active" : "sb-item";
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Империя животных</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+    <style>
+        :root {
+            --sb-w:    260px;
+            --sb-bg:   #0f1b2d;
+            --sb-hover:rgba(255,255,255,.06);
+            --coral:   #ff6b6b;
+            --amber:   #ffd166;
+            --teal:    #1de9b6;
+            --blue:    #00b0ff;
+            --body-bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --txt:     #1a2332;
+            --muted:   #7a8899;
+            --border:  #e4eaf0;
+            --radius:  16px;
+            --shadow:  0 2px 16px rgba(0,0,0,.07);
+        }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+
+        body {
+            font-family:'Inter','Segoe UI',sans-serif;
+            background:var(--body-bg);
+            color:var(--txt);
+            min-height:100vh;
+            display:flex;
+        }
+
+        /* ── САЙДБАР ─────────────────────────────── */
+        .cl-sidebar {
+            width:var(--sb-w); min-width:var(--sb-w);
+            background:var(--sb-bg);
+            min-height:100vh;
+            display:flex; flex-direction:column;
+            position:fixed; top:0; left:0; bottom:0;
+            z-index:200; overflow-y:auto;
+        }
+        .cl-sidebar::-webkit-scrollbar { width:3px; }
+        .cl-sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); }
+
+        /* Лого */
+        .sb-logo {
+            padding:26px 22px 20px;
+            border-bottom:1px solid rgba(255,255,255,.07);
+        }
+        .sb-logo-icon {
+            width:46px; height:46px;
+            background:linear-gradient(135deg,var(--coral),var(--amber));
+            border-radius:13px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:22px; color:var(--sb-bg);
+            margin-bottom:13px;
+        }
+        .sb-logo-title {
+            font-size:1.05rem; font-weight:800;
+            color:#fff; letter-spacing:.2px; display:block;
+        }
+        .sb-logo-sub {
+            font-size:.7rem; color:rgba(255,255,255,.35);
+            font-weight:400; margin-top:2px; display:block;
+        }
+
+        /* Секции навигации */
+        .sb-section {
+            padding:18px 22px 6px;
+            font-size:.6rem; font-weight:700;
+            color:rgba(255,255,255,.22);
+            text-transform:uppercase; letter-spacing:1.2px;
+        }
+
+        /* Пункт меню */
+        .sb-item {
+            display:flex; align-items:center; gap:11px;
+            padding:10px 22px;
+            color:rgba(255,255,255,.5);
+            text-decoration:none;
+            font-size:.84rem; font-weight:500;
+            transition:all .18s; cursor:pointer;
+            border:none; background:none;
+            width:100%; text-align:left;
+            border-left:3px solid transparent;
+        }
+        .sb-item:hover { background:var(--sb-hover); color:#fff; }
+        .sb-item.active {
+            background:rgba(255,107,107,.13);
+            color:var(--coral);
+            border-left-color:var(--coral);
+            font-weight:600;
+        }
+        .sb-item i { width:17px; text-align:center; font-size:.88rem; flex-shrink:0; }
+
+        /* Бейдж «Мои записи» */
+        .sb-badge {
+            margin-left:auto;
+            background:var(--coral); color:#fff;
+            font-size:.6rem; font-weight:800;
+            padding:2px 7px; border-radius:20px; min-width:20px; text-align:center;
+        }
+
+        /* Telegram кнопка */
+        .sb-tg {
+            display:flex; align-items:center; gap:11px;
+            padding:10px 22px;
+            color:#2aabee;
+            text-decoration:none;
+            font-size:.84rem; font-weight:600;
+            transition:all .18s;
+            border-left:3px solid transparent;
+        }
+        .sb-tg:hover { background:rgba(42,171,238,.1); color:#29b6f6; }
+        .sb-tg i { width:17px; text-align:center; font-size:.95rem; flex-shrink:0; }
+
+        .sb-spacer { flex:1; }
+
+        /* Пользователь внизу */
+        .sb-user-block {
+            padding:16px 22px;
+            border-top:1px solid rgba(255,255,255,.07);
+            display:flex; align-items:center; gap:10px;
+        }
+        .sb-user-av {
+            width:34px; height:34px; border-radius:9px; flex-shrink:0;
+            background:linear-gradient(135deg,var(--coral),var(--amber));
+            display:flex; align-items:center; justify-content:center;
+            font-size:.74rem; font-weight:800; color:#0f1b2d;
+        }
+        .sb-user-name { font-size:.76rem; font-weight:700; color:#fff; }
+        .sb-user-role { font-size:.63rem; color:rgba(255,255,255,.35); margin-top:1px; }
+        .sb-online-dot {
+            width:7px; height:7px; border-radius:50%;
+            background:#22c55e; margin-left:auto; flex-shrink:0;
+            animation:cl-pulse 2s infinite;
+        }
+        @@keyframes cl-pulse {
+            0%,100% { opacity:1; transform:scale(1); }
+            50%      { opacity:.5; transform:scale(.75); }
+        }
+
+        /* ── ОСНОВНАЯ ЗОНА ───────────────────────── */
+        .cl-main {
+            margin-left:var(--sb-w);
+            flex:1; display:flex; flex-direction:column; min-height:100vh;
+        }
+
+        /* Топбар */
+        .cl-topbar {
+            height:58px; background:#fff;
+            border-bottom:1px solid var(--border);
+            display:flex; align-items:center; padding:0 28px; gap:12px;
+            position:sticky; top:0; z-index:100;
+        }
+        .cl-topbar-title {
+            font-size:1rem; font-weight:700; color:var(--txt); flex:1;
+        }
+        .cl-topbar-btn {
+            width:36px; height:36px; border-radius:10px;
+            background:#f0f4f8; border:none;
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer; color:var(--muted); font-size:.85rem;
+            position:relative; text-decoration:none; transition:all .15s;
+        }
+        .cl-topbar-btn:hover { background:var(--border); color:var(--txt); }
+        .cl-tb-cnt {
+            position:absolute; top:-4px; right:-4px;
+            background:var(--coral); color:#fff;
+            font-size:.55rem; font-weight:800;
+            padding:1px 5px; border-radius:10px;
+            min-width:16px; text-align:center;
+        }
+        .cl-topbar-av {
+            width:36px; height:36px; border-radius:10px;
+            background:linear-gradient(135deg,var(--coral),var(--amber));
+            display:flex; align-items:center; justify-content:center;
+            font-size:.74rem; font-weight:800; color:#0f1b2d;
+        }
+
+        /* Контент */
+        .cl-content { padding:26px 28px; flex:1; }
+
+        /* ── УТИЛИТЫ ─────────────────────────────── */
+        .fw-600 { font-weight:600; }
+        .fw-700 { font-weight:700; }
+        .card {
+            background:var(--card-bg); border-radius:var(--radius);
+            box-shadow:var(--shadow); border:none;
+        }
+        .badge-waiting    { background:#fff8e1; color:#b45309; font-weight:700; padding:3px 10px; border-radius:20px; font-size:.72rem; white-space:nowrap; }
+        .badge-inprogress { background:#eff6ff; color:#1d4ed8; font-weight:700; padding:3px 10px; border-radius:20px; font-size:.72rem; white-space:nowrap; }
+        .badge-done       { background:#f0fdf4; color:#15803d; font-weight:700; padding:3px 10px; border-radius:20px; font-size:.72rem; white-space:nowrap; }
+        .badge-cancelled  { background:#fef2f2; color:#dc2626; font-weight:700; padding:3px 10px; border-radius:20px; font-size:.72rem; white-space:nowrap; }
+
+        .page-header { margin-bottom:22px; }
+        .page-header h2 { font-size:1.3rem; font-weight:800; color:var(--txt); margin:0; }
+        .page-header p  { font-size:.82rem; color:var(--muted); margin:4px 0 0; }
+
+        @@media(max-width:900px) {
+            .cl-sidebar { transform:translateX(-100%); }
+            .cl-main    { margin-left:0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ САЙДБАР ══════════════════════════════════════════ -->
+<aside class="cl-sidebar">
+
+    <!-- Лого -->
+    <div class="sb-logo">
+        <div class="sb-logo-icon"><i class="fas fa-heart-pulse"></i></div>
+        <span class="sb-logo-title">Империя животных</span>
+        <span class="sb-logo-sub">Ветеринарная клиника</span>
+    </div>
+
+    <!-- КАБИНЕТ -->
+    <div class="sb-section">Кабинет</div>
+
+    <a asp-controller="Client" asp-action="Dashboard"
+       class="@NavCls("Dashboard")">
+        <i class="fas fa-home"></i> Главная
+    </a>
+
+    <a asp-controller="Client" asp-action="AppointmentHistory"
+       class="@NavCls("AppointmentHistory", "AppointmentDetails")">
+        <i class="fas fa-calendar-check"></i> Мои записи
+        @if (myAptCnt > 0)
+        {
+            <span class="sb-badge">@myAptCnt</span>
+        }
+    </a>
+
+    <a asp-controller="Client" asp-action="Services"
+       class="@NavCls("Services")">
+        <i class="fas fa-list-ul"></i> Услуги
+    </a>
+
+    <a asp-controller="Client" asp-action="MyAnimals"
+       class="@NavCls("MyAnimals", "AddAnimal")">
+        <i class="fas fa-paw"></i> Мои питомцы
+    </a>
+
+    <a asp-controller="Client" asp-action="VolunteerTasks"
+       class="@NavCls("VolunteerTasks")">
+        <i class="fas fa-hands-helping"></i> Волонтёры
+    </a>
+
+    <!-- ПОДДЕРЖКА -->
+    <div class="sb-section">Поддержка</div>
+
+    @* Замените ссылку на реальный Telegram-чат администратора *@
+    <a href="https://t.me/vetclinic_admin" target="_blank" rel="noopener" class="sb-tg">
+        <i class="fab fa-telegram"></i> Онлайн консультация
+    </a>
+
+    <!-- АККАУНТ -->
+    <div class="sb-section">Аккаунт</div>
+
+    <a asp-controller="Account" asp-action="Profile"
+       class="@NavCls("Profile", "ChangePassword")">
+        <i class="fas fa-user"></i> Мой профиль
+    </a>
+
+    <div class="sb-spacer"></div>
+
+    <!-- Пользователь -->
+    <div class="sb-user-block">
+        <div class="sb-user-av">@userInitials</div>
+        <div>
+            <div class="sb-user-name">@userName</div>
+            <div class="sb-user-role">Клиент</div>
+        </div>
+        <div class="sb-online-dot"></div>
+    </div>
+
+    <!-- Выйти -->
+    <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="sb-item" style="color:#ff6b6b;padding-bottom:16px;">
+            <i class="fas fa-right-from-bracket"></i> Выйти
+        </button>
+    </form>
+
+</aside>
+
+<!-- ══ ОСНОВНАЯ ЗОНА ════════════════════════════════════ -->
+<div class="cl-main">
+
+    <!-- Топбар -->
+    <header class="cl-topbar">
+        <span class="cl-topbar-title">@ViewData["Title"]</span>
+
+        <a asp-controller="Client" asp-action="Notifications"
+           class="cl-topbar-btn" title="Уведомления">
+            <i class="fas fa-bell"></i>
+            @if (ntfCount > 0) { <span class="cl-tb-cnt">@ntfCount</span> }
+        </a>
+
+        <div class="cl-topbar-av">@userInitials</div>
+    </header>
+
+    <!-- Контент -->
+    <main class="cl-content">
+        @RenderBody()
+    </main>
+
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Империя животных</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f8f9fa; }
+        .navbar-brand { font-weight: 700; font-size: 1.3rem; color: #2E8B57 !important; }
+        .navbar { background: white !important; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .nav-link { font-weight: 500; color: #444 !important; transition: color .2s; }
+        .nav-link:hover, .nav-link.active { color: #2E8B57 !important; }
+        .nav-link i { margin-right: 5px; }
+        .btn-green { background: linear-gradient(135deg, #2E8B57, #3CB371); color: white; border: none; }
+        .btn-green:hover { background: linear-gradient(135deg, #256b45, #2E8B57); color: white; }
+        .card { border: none; border-radius: 16px; box-shadow: 0 2px 15px rgba(0,0,0,0.06); }
+        .card-header { border-radius: 16px 16px 0 0 !important; }
+        .badge-waiting { background: #fff3cd; color: #856404; }
+        .badge-inprogress { background: #cce5ff; color: #004085; }
+        .badge-done { background: #d4edda; color: #155724; }
+        .badge-cancelled { background: #f8d7da; color: #721c24; }
+        footer { background: white; border-top: 1px solid #eee; padding: 20px 0; margin-top: 40px; }
+        .page-header { background: linear-gradient(135deg, #2E8B57, #3CB371); color: white; padding: 30px; border-radius: 16px; margin-bottom: 24px; }
+        .page-header h2 { margin: 0; font-weight: 700; }
+        .page-header p { margin: 5px 0 0; opacity: .85; font-size: .9rem; }
+        .stat-card { border-radius: 16px; padding: 20px; color: white; }
+        .stat-card .stat-num { font-size: 2.2rem; font-weight: 700; }
+        .stat-card .stat-label { font-size: .85rem; opacity: .9; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                <i class="fas fa-paw me-2" style="color:#2E8B57"></i>Империя животных
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                    @if (!User.Identity!.IsAuthenticated)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index"><i class="fas fa-home"></i>Главная</a>
+                        </li>
+                    }
+
+                    @if (User.IsInRole("Client"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="Dashboard"><i class="fas fa-home"></i>Кабинет</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="BookAppointment"><i class="fas fa-calendar-plus"></i>Записаться</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="Services"><i class="fas fa-list-alt"></i>Услуги</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="MyAnimals"><i class="fas fa-paw"></i>Мои питомцы</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="AppointmentHistory"><i class="fas fa-history"></i>История</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Client" asp-action="VolunteerTasks"><i class="fas fa-hands-helping"></i>Волонтёры</a>
+                        </li>
+                    }
+
+                    @if (User.IsInRole("Vet"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Vet" asp-action="Dashboard"><i class="fas fa-tachometer-alt"></i>Панель</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Vet" asp-action="Appointments"><i class="fas fa-calendar-check"></i>Приёмы</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Vet" asp-action="Statistics"><i class="fas fa-chart-bar"></i>Статистика</a>
+                        </li>
+                    }
+
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Dashboard"><i class="fas fa-cog"></i>Администрирование</a>
+                        </li>
+                    }
+                </ul>
+
+                <ul class="navbar-nav ms-auto">
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i>@User.Identity.Name
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><span class="dropdown-item-text text-muted small">
+                                    @if (User.IsInRole("Client")) { <span><i class="fas fa-heart me-1" style="color:#e74c3c"></i>Владелец питомца</span> }
+                                    @if (User.IsInRole("Vet")) { <span><i class="fas fa-stethoscope me-1" style="color:#2E8B57"></i>Ветеринарный врач</span> }
+                                    @if (User.IsInRole("Volunteer")) { <span><i class="fas fa-hands-helping me-1" style="color:#f39c12"></i>Волонтёр</span> }
+                                    @if (User.IsInRole("Admin")) { <span><i class="fas fa-shield-alt me-1" style="color:#9b59b6"></i>Администратор</span> }
+                                </span></li>
+                                <li>
+                                    @if (User.IsInRole("Vet"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Vet" asp-action="Profile">
+                                            <i class="fas fa-user-edit me-2 text-success"></i>Мой профиль
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                            <i class="fas fa-user-edit me-2 text-success"></i>Мой профиль
+                                        </a>
+                                    }
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger" style="background:none;border:none;width:100%;text-align:left;padding:.25rem 1rem;">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Account" asp-action="Login"><i class="fas fa-sign-in-alt me-1"></i>Войти</a>
+                        </li>
+                        <li class="nav-item ms-2">
+                            <a class="btn btn-green btn-sm px-3" asp-controller="Account" asp-action="Register">Регистрация</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 py-3">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer>
+        <div class="container text-center text-muted">
+            <small>&copy; 2026 Империя животных — Забота о ваших питомцах</small>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

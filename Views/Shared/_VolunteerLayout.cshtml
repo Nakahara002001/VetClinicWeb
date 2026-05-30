@@ -1,0 +1,384 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject VetClinicWeb.Data.ApplicationDbContext _layoutDb
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Империя животных</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        :root {
+            --sb-w:      260px;
+            --sb-bg:     #0f1b2d;
+            --sb-hover:  rgba(255,255,255,.06);
+            --teal:      #1de9b6;
+            --blue:      #00b0ff;
+            --coral:     #ff6b6b;
+            --amber:     #ffd166;
+            --purple:    #a78bfa;
+            --body-bg:   #f0f4f8;
+            --card-bg:   #ffffff;
+            --txt:       #1a2332;
+            --muted:     #7a8899;
+            --border:    #e4eaf0;
+            --radius:    16px;
+            --shadow:    0 2px 16px rgba(0,0,0,.07);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--body-bg);
+            color: var(--txt);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ══════ САЙДБАР ══════ */
+        .vl-sidebar {
+            width: var(--sb-w);
+            min-width: var(--sb-w);
+            background: var(--sb-bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 200;
+            overflow-y: auto;
+        }
+        .vl-sidebar::-webkit-scrollbar { width: 3px; }
+        .vl-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); }
+
+        .sb-logo {
+            padding: 26px 22px 20px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            text-decoration: none;
+            display: block;
+        }
+        .sb-logo-icon {
+            width: 46px; height: 46px;
+            background: linear-gradient(135deg, var(--amber), #f59e0b);
+            border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; color: var(--sb-bg);
+            margin-bottom: 13px;
+        }
+        .sb-logo-title {
+            font-size: 1.05rem; font-weight: 800;
+            color: #fff; letter-spacing: .2px; display: block;
+        }
+        .sb-logo-sub {
+            font-size: .66rem; color: rgba(255,255,255,.35);
+            letter-spacing: 1px; text-transform: uppercase;
+            margin-top: 3px; display: block;
+        }
+
+        .sb-vet {
+            padding: 18px 22px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sb-av {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--amber), #f59e0b);
+            display: flex; align-items: center; justify-content: center;
+            font-size: .9rem; font-weight: 800; color: var(--sb-bg);
+            flex-shrink: 0;
+        }
+        .sb-vet-name { font-size: .85rem; font-weight: 700; color: #fff; }
+        .sb-vet-role { font-size: .7rem; color: var(--amber); margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+        .online-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #22c55e; display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        .sb-nav { padding: 14px 10px; flex: 1; }
+        .sb-section {
+            font-size: .62rem; font-weight: 700;
+            color: rgba(255,255,255,.25); letter-spacing: 1.3px;
+            text-transform: uppercase; padding: 14px 12px 5px;
+        }
+        .sb-item {
+            display: flex; align-items: center; gap: 11px;
+            padding: 10px 13px; border-radius: 10px;
+            color: rgba(255,255,255,.52); font-size: .855rem; font-weight: 500;
+            text-decoration: none; margin-bottom: 1px;
+            transition: all .18s; position: relative; cursor: pointer;
+        }
+        .sb-item:hover { background: var(--sb-hover); color: rgba(255,255,255,.88); }
+        .sb-item.active {
+            background: rgba(255,209,102,.1);
+            color: #fff;
+        }
+        .sb-item.active::before {
+            content: '';
+            position: absolute; left: 0; top: 18%; bottom: 18%;
+            width: 3px; border-radius: 2px;
+            background: linear-gradient(var(--amber), #f59e0b);
+        }
+        .sb-item i { width: 17px; text-align: center; font-size: .9rem; flex-shrink: 0; }
+        .sb-badge {
+            margin-left: auto;
+            background: var(--coral); color: #fff;
+            font-size: .6rem; font-weight: 800;
+            padding: 2px 7px; border-radius: 20px; min-width: 20px; text-align: center;
+        }
+        .sb-badge-amber {
+            margin-left: auto;
+            background: var(--amber); color: #1a2332;
+            font-size: .6rem; font-weight: 800;
+            padding: 2px 7px; border-radius: 20px; min-width: 20px; text-align: center;
+        }
+        .sb-item.danger { color: var(--coral) !important; }
+        .sb-item.danger:hover { background: rgba(255,107,107,.1); }
+
+        .sb-footer {
+            padding: 14px 10px;
+            border-top: 1px solid rgba(255,255,255,.07);
+        }
+        .sb-ver {
+            font-size: .63rem; color: rgba(255,255,255,.18);
+            text-align: center; margin-top: 10px; padding: 0 12px;
+        }
+
+        /* ══════ ОСНОВНАЯ ОБЛАСТЬ ══════ */
+        .vl-main {
+            margin-left: var(--sb-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-width: 0;
+        }
+
+        .vl-topbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            height: 64px;
+            padding: 0 28px;
+            display: flex; align-items: center; gap: 14px;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 1px 8px rgba(0,0,0,.05);
+        }
+        .vl-tb-left { flex: 1; }
+        .vl-tb-greeting {
+            font-size: 1rem; font-weight: 800; color: var(--txt); line-height: 1.2;
+        }
+        .vl-tb-date {
+            font-size: .74rem; color: var(--muted); margin-top: 2px;
+        }
+        .vl-tb-right { display: flex; align-items: center; gap: 10px; }
+        .tb-icon {
+            width: 36px; height: 36px; border-radius: 9px;
+            border: 1.5px solid var(--border); background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--muted); cursor: pointer; transition: all .18s;
+            position: relative; font-size: .9rem; text-decoration: none;
+        }
+        .tb-icon:hover { border-color: var(--amber); color: #b45309; background: #fffbeb; }
+        .tb-notif-badge {
+            position: absolute; top: 3px; right: 3px;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: var(--coral); color: #fff;
+            font-size: .52rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .tb-av {
+            width: 36px; height: 36px; border-radius: 9px;
+            background: linear-gradient(135deg, var(--amber), #f59e0b);
+            display: flex; align-items: center; justify-content: center;
+            font-size: .82rem; font-weight: 800; color: var(--sb-bg);
+            cursor: pointer; text-decoration: none;
+        }
+
+        .vl-content {
+            padding: 24px 28px 32px;
+            flex: 1;
+        }
+
+        /* Глобальные утилиты */
+        .fw-600 { font-weight: 600; }
+        .fw-700 { font-weight: 700; }
+        .btn-green { background: linear-gradient(135deg,#2E8B57,#3CB371); color: white; border: none; }
+        .btn-green:hover { background: linear-gradient(135deg,#256b45,#2E8B57); color: white; }
+        .card { border: none !important; border-radius: 16px; box-shadow: var(--shadow); }
+        .card-header { border-radius: 16px 16px 0 0 !important; }
+        .badge-waiting    { background:#fff8e1; color:#b45309; padding:4px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+        .badge-inprogress { background:#eff6ff; color:#1d4ed8; padding:4px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+        .badge-done       { background:#f0fdf4; color:#15803d; padding:4px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+        .badge-cancelled  { background:#fef2f2; color:#dc2626; padding:4px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+        .page-header {
+            background: linear-gradient(135deg,#1a2e20,#2E8B57);
+            color: white; padding: 26px 28px;
+            border-radius: 16px; margin-bottom: 22px;
+        }
+        .page-header h2 { margin:0; font-weight:800; font-size:1.3rem; }
+        .page-header p  { margin:5px 0 0; opacity:.8; font-size:.87rem; }
+
+        @@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+        @@media (max-width: 900px) {
+            .vl-sidebar { transform: translateX(-100%); transition: transform .25s; }
+            .vl-main { margin-left: 0; }
+        }
+    </style>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+
+@{
+    var volFullName  = User.Identity?.Name ?? "Волонтёр";
+    var nameParts    = volFullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var volInitials  = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[1][0]}"
+        : volFullName[..Math.Min(2, volFullName.Length)];
+    var volFirstName = nameParts.FirstOrDefault() ?? volFullName;
+
+    var nowH  = DateTime.Now.Hour;
+    var greet = nowH < 12 ? "Доброе утро" : nowH < 17 ? "Добрый день" : "Добрый вечер";
+    var today = DateTime.Today.ToString("dddd, d MMMM yyyy",
+                    new System.Globalization.CultureInfo("ru-RU"));
+
+    var curAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string NavCls(params string[] actions) =>
+        actions.Contains(curAction) ? "sb-item active" : "sb-item";
+
+    int openTasksCnt = 0;
+    int unreadNtfCnt = 0;
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (int.TryParse(idStr, out var volId))
+        {
+            openTasksCnt = await _layoutDb.VolunteerTasks
+                .CountAsync(t => t.Status == "Открыта");
+
+            unreadNtfCnt = await _layoutDb.VolunteerNotifications
+                .CountAsync(n => n.VolunteerId == volId && !n.IsRead);
+        }
+    }
+}
+
+<!-- ══════ САЙДБАР ══════ -->
+<aside class="vl-sidebar">
+
+    <a asp-controller="Volunteer" asp-action="Dashboard" class="sb-logo">
+        <div class="sb-logo-icon"><i class="fas fa-paw"></i></div>
+        <span class="sb-logo-title">Империя животных</span>
+        <span class="sb-logo-sub">Ветеринарная клиника</span>
+    </a>
+
+    <div class="sb-vet">
+        <div class="sb-av">@volInitials</div>
+        <div>
+            <div class="sb-vet-name">@volFullName</div>
+            <div class="sb-vet-role">
+                <span class="online-dot"></span> Волонтёр
+            </div>
+        </div>
+    </div>
+
+    <nav class="sb-nav">
+
+        <div class="sb-section">Главное</div>
+
+        <a asp-controller="Volunteer" asp-action="Dashboard" class="@NavCls("Dashboard")">
+            <i class="fas fa-house"></i>
+            Кабинет
+        </a>
+
+        <a asp-controller="Volunteer" asp-action="Tasks" class="@NavCls("Tasks")">
+            <i class="fas fa-list-check"></i>
+            Задачи
+            @if (openTasksCnt > 0)
+            {
+                <span class="sb-badge-amber">@openTasksCnt</span>
+            }
+        </a>
+
+        <a asp-controller="Volunteer" asp-action="Notifications" class="@NavCls("Notifications")">
+            <i class="fas fa-bell"></i>
+            Уведомления
+            @if (unreadNtfCnt > 0)
+            {
+                <span class="sb-badge">@unreadNtfCnt</span>
+            }
+        </a>
+
+        <div class="sb-section">Рабочее</div>
+
+        <a asp-controller="Volunteer" asp-action="CreateTask" class="@NavCls("CreateTask")">
+            <i class="fas fa-plus-circle"></i>
+            Создать задачу
+        </a>
+
+        <a asp-controller="Volunteer" asp-action="MyActivity" class="@NavCls("MyActivity")">
+            <i class="fas fa-chart-line"></i>
+            Моя активность
+        </a>
+
+        <div class="sb-section">Система</div>
+
+        <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sb-item danger" style="width:100%;background:none;border:none;text-align:left;">
+                <i class="fas fa-right-from-bracket"></i>
+                Выйти
+            </button>
+        </form>
+
+    </nav>
+
+    <div class="sb-ver">Империя животных © @DateTime.Now.Year · v2.0</div>
+
+</aside>
+
+<!-- ══════ ОСНОВНАЯ ОБЛАСТЬ ══════ -->
+<div class="vl-main">
+
+    <header class="vl-topbar">
+        <div class="vl-tb-left">
+            <div class="vl-tb-greeting">@greet, @volFirstName! 👋</div>
+            <div class="vl-tb-date">
+                <i class="fas fa-calendar-day me-1"></i>@today
+            </div>
+        </div>
+        <div class="vl-tb-right">
+            <a asp-controller="Volunteer" asp-action="Notifications"
+               class="tb-icon"
+               title="@(unreadNtfCnt > 0 ? $"Уведомлений: {unreadNtfCnt}" : "Нет новых уведомлений")">
+                <i class="fas fa-bell"></i>
+                @if (unreadNtfCnt > 0)
+                {
+                    <span class="tb-notif-badge">@unreadNtfCnt</span>
+                }
+            </a>
+            <a asp-controller="Volunteer" asp-action="MyActivity" class="tb-icon" title="Моя активность">
+                <i class="fas fa-chart-line"></i>
+            </a>
+            <a asp-controller="Account" asp-action="Profile" class="tb-av" title="Мой профиль">
+                @volInitials
+            </a>
+        </div>
+    </header>
+
+    <div class="vl-content">
+        @RenderBody()
+    </div>
+
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

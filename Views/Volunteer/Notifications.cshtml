@@ -1,0 +1,118 @@
+@model List<VetClinicWeb.Models.VolunteerNotification>
+@{
+    ViewData["Title"] = "Уведомления";
+}
+
+<style>
+    .ntf-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 22px;
+    }
+    .ntf-title {
+        font-size: 1.15rem; font-weight: 800; color: #1a2332;
+        display: flex; align-items: center; gap: 10px;
+    }
+    .ntf-title i { color: #f59e0b; }
+    .ntf-count {
+        background: rgba(255,209,102,.18); color: #b45309;
+        font-size: .7rem; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+    }
+
+    .ntf-list {
+        background: #fff; border-radius: 16px;
+        box-shadow: 0 2px 16px rgba(0,0,0,.07);
+        overflow: hidden;
+    }
+    .ntf-item {
+        display: flex; align-items: flex-start; gap: 14px;
+        padding: 16px 22px; border-bottom: 1px solid #e4eaf0;
+        transition: background .15s;
+    }
+    .ntf-item:last-child { border-bottom: none; }
+    .ntf-item.unread { background: #fffdf0; }
+    .ntf-item:hover { background: #f8f9fa; }
+
+    .ntf-ico {
+        width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+        background: rgba(255,209,102,.18); color: #b45309;
+        display: flex; align-items: center; justify-content: center; font-size: 1rem;
+    }
+    .ntf-item.unread .ntf-ico { background: #fbbf24; color: #1a2332; }
+
+    .ntf-body { flex: 1; min-width: 0; }
+    .ntf-msg  { font-size: .87rem; font-weight: 600; color: #1a2332; margin-bottom: 4px; }
+    .ntf-item.unread .ntf-msg { color: #92400e; }
+    .ntf-meta { font-size: .73rem; color: #7a8899; display: flex; align-items: center; gap: 10px; }
+
+    .ntf-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: #f59e0b; flex-shrink: 0;
+    }
+    .ntf-item:not(.unread) .ntf-dot { background: #e4eaf0; }
+
+    .ntf-link {
+        font-size: .75rem; font-weight: 600; color: #f59e0b;
+        text-decoration: none; background: rgba(255,209,102,.12);
+        padding: 4px 12px; border-radius: 8px; white-space: nowrap; flex-shrink: 0;
+        transition: background .18s;
+    }
+    .ntf-link:hover { background: rgba(255,209,102,.25); color: #b45309; }
+
+    .ntf-empty {
+        text-align: center; padding: 60px 20px; color: #7a8899;
+    }
+    .ntf-empty i { font-size: 3rem; opacity: .2; display: block; margin-bottom: 14px; }
+    .ntf-empty p { margin: 0; font-size: .9rem; font-weight: 600; }
+    .ntf-empty small { font-size: .78rem; opacity: .7; }
+
+    @@keyframes dbFadeUp {
+        from { opacity:0; transform:translateY(16px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+    .anim { animation: dbFadeUp .38s ease both; }
+</style>
+
+<div class="ntf-header anim">
+    <div class="ntf-title">
+        <i class="fas fa-bell"></i>
+        Уведомления
+        @if (Model.Any())
+        {
+            <span class="ntf-count">@Model.Count</span>
+        }
+    </div>
+</div>
+
+<div class="ntf-list anim" style="animation-delay:.08s;">
+    @if (!Model.Any())
+    {
+        <div class="ntf-empty">
+            <i class="fas fa-bell-slash"></i>
+            <p>Уведомлений пока нет</p>
+            <small>Когда клиент оставит запрос — вы получите уведомление здесь и на почту</small>
+        </div>
+    }
+    else
+    {
+        @foreach (var n in Model)
+        {
+            <div class="ntf-item @(n.IsRead ? "" : "unread")">
+                <div class="ntf-ico"><i class="fas fa-paw"></i></div>
+                <div class="ntf-body">
+                    <div class="ntf-msg">@n.Message</div>
+                    <div class="ntf-meta">
+                        <div class="ntf-dot"></div>
+                        <span>@n.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                        @if (!n.IsRead)
+                        {
+                            <span style="color:#f59e0b;font-weight:700;">Новое</span>
+                        }
+                    </div>
+                </div>
+                <a asp-action="Tasks" class="ntf-link">
+                    Посмотреть <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        }
+    }
+</div>

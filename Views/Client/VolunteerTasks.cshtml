@@ -1,0 +1,412 @@
+@model List<VetClinicWeb.Models.VolunteerTask>
+@{
+    ViewData["Title"] = "Волонтёрская помощь";
+    var animals = ViewBag.Animals as List<VetClinicWeb.Models.Animal> ?? new();
+
+    var openCount       = Model.Count(t => t.Status == "Открыта");
+    var inProgressCount = Model.Count(t => t.Status == "В процессе");
+    var doneCount       = Model.Count(t => t.Status == "Завершена");
+    var cancelledCount  = Model.Count(t => t.Status == "Отменена");
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        <i class="fas fa-triangle-exclamation me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ══ ЗАГОЛОВОК ══ -->
+<div class="vt-header">
+    <div>
+        <h2><i class="fas fa-hands-helping me-2"></i>Волонтёрская помощь</h2>
+        <p>Подайте запрос — волонтёры клиники помогут вашему питомцу</p>
+    </div>
+</div>
+
+<!-- ══ ФОРМА СОЗДАНИЯ ══ -->
+<div class="vt-create-card">
+    <div class="vt-create-head" data-bs-toggle="collapse" data-bs-target="#createForm" style="cursor:pointer;">
+        <div class="vt-create-icon"><i class="fas fa-plus"></i></div>
+        <div>
+            <div class="vt-create-title">Подать запрос на волонтёрскую помощь</div>
+            <div class="vt-create-sub">Заполните форму — мы найдём подходящего волонтёра</div>
+        </div>
+        <i class="fas fa-chevron-down vt-chevron ms-auto"></i>
+    </div>
+
+    <div class="collapse @(!Model.Any() ? "show" : "")" id="createForm">
+        <div class="vt-form-body">
+            <form asp-action="CreateVolunteerTask" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="vt-form-grid">
+                    <div class="vt-form-col-wide">
+                        <label class="vt-label">Название запроса <span class="vt-req">*</span></label>
+                        <input type="text" name="title" class="vt-input" required
+                               placeholder="Кратко опишите, какая помощь нужна" />
+                    </div>
+
+                    <div>
+                        <label class="vt-label">Срочность</label>
+                        <select name="urgency" class="vt-select">
+                            <option value="Низкая">🟢 Низкая</option>
+                            <option value="Средняя" selected>🟡 Средняя</option>
+                            <option value="Высокая">🟠 Высокая</option>
+                            <option value="Критическая">🔴 Критическая</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="vt-label">Тип помощи</label>
+                        <select name="taskType" class="vt-select">
+                            <option value="Лечение">🏥 Лечение</option>
+                            <option value="Поиск передержки">🏠 Поиск передержки</option>
+                            <option value="Транспортировка">🚗 Транспортировка</option>
+                            <option value="Сбор средств">💰 Сбор средств</option>
+                            <option value="Помощь">🤲 Помощь</option>
+                            <option value="Другое" selected>❓ Другое</option>
+                        </select>
+                    </div>
+
+                    @if (animals.Any())
+                    {
+                        <div>
+                            <label class="vt-label">Питомец <span class="vt-opt">(необязательно)</span></label>
+                            <select name="animalId" class="vt-select">
+                                <option value="">— Не указан —</option>
+                                @foreach (var a in animals)
+                                {
+                                    <option value="@a.Id">@a.Name (@a.Species)</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div class="vt-form-col-full">
+                        <label class="vt-label">Описание</label>
+                        <textarea name="description" class="vt-input vt-textarea" rows="3"
+                                  placeholder="Подробнее опишите ситуацию и что именно требуется..."></textarea>
+                    </div>
+                </div>
+
+                <div class="vt-form-footer">
+                    <button type="submit" class="vt-submit-btn">
+                        <i class="fas fa-paper-plane me-2"></i>Отправить запрос
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══ СТАТИСТИКА ══ -->
+<div class="vt-stats">
+    <div class="vt-stat">
+        <div class="vt-stat-val" style="color:#6b7280;">@openCount</div>
+        <div class="vt-stat-lbl">Открытых</div>
+    </div>
+    <div class="vt-stat">
+        <div class="vt-stat-val" style="color:#3b82f6;">@inProgressCount</div>
+        <div class="vt-stat-lbl">В работе</div>
+    </div>
+    <div class="vt-stat">
+        <div class="vt-stat-val" style="color:#22c55e;">@doneCount</div>
+        <div class="vt-stat-lbl">Завершено</div>
+    </div>
+    <div class="vt-stat">
+        <div class="vt-stat-val" style="color:#ef4444;">@cancelledCount</div>
+        <div class="vt-stat-lbl">Отменено</div>
+    </div>
+</div>
+
+<!-- ══ МОИ ЗАПРОСЫ ══ -->
+<div class="vt-section-title"><i class="fas fa-list-ul me-2"></i>Мои запросы</div>
+
+@if (!Model.Any())
+{
+    <div class="vt-empty">
+        <i class="fas fa-hands-helping"></i>
+        <p>У вас пока нет запросов на волонтёрскую помощь</p>
+        <small>Подайте первый запрос — форма выше</small>
+    </div>
+}
+else
+{
+    <div class="vt-grid">
+        @foreach (var task in Model)
+        {
+            string statusBg  = task.Status switch {
+                "Открыта"    => "#f0f4f8",
+                "В процессе" => "#eff6ff",
+                "Завершена"  => "#f0fdf4",
+                "Отменена"   => "#fef2f2",
+                _ => "#f0f4f8"
+            };
+            string statusClr = task.Status switch {
+                "Открыта"    => "#6b7280",
+                "В процессе" => "#1d4ed8",
+                "Завершена"  => "#15803d",
+                "Отменена"   => "#dc2626",
+                _ => "#6b7280"
+            };
+            string statusIcon = task.Status switch {
+                "Открыта"    => "fa-clock",
+                "В процессе" => "fa-spinner",
+                "Завершена"  => "fa-circle-check",
+                "Отменена"   => "fa-circle-xmark",
+                _ => "fa-clock"
+            };
+            string urgencyBg  = task.Urgency switch {
+                "Критическая" => "#fef2f2",
+                "Высокая"     => "#fff7ed",
+                "Средняя"     => "#fffbeb",
+                "Низкая"      => "#f0fdf4",
+                _ => "#f0f4f8"
+            };
+            string urgencyClr = task.Urgency switch {
+                "Критическая" => "#dc2626",
+                "Высокая"     => "#ea580c",
+                "Средняя"     => "#b45309",
+                "Низкая"      => "#15803d",
+                _ => "#6b7280"
+            };
+            string borderClr = task.Status switch {
+                "Завершена"  => "#22c55e",
+                "В процессе" => "#3b82f6",
+                "Отменена"   => "#ef4444",
+                _ => "#e4eaf0"
+            };
+            int volunteerCount = task.VolunteerActivities?.Count ?? 0;
+
+            <div class="vt-card" style="border-left:4px solid @borderClr;">
+                <!-- Шапка карточки -->
+                <div class="vt-card-head">
+                    <div class="vt-card-title">@task.Title</div>
+                    <span class="vt-status-badge" style="background:@statusBg;color:@statusClr;">
+                        <i class="fas @statusIcon me-1"></i>@task.Status
+                    </span>
+                </div>
+
+                <!-- Бейджи -->
+                <div class="vt-card-tags">
+                    <span class="vt-tag" style="background:@urgencyBg;color:@urgencyClr;">@task.Urgency</span>
+                    <span class="vt-tag" style="background:#f0f4f8;color:#4b5563;">@task.TaskType</span>
+                    @if (task.Animal != null)
+                    {
+                        <span class="vt-tag" style="background:#f0fdf4;color:#15803d;">
+                            <i class="fas fa-paw me-1"></i>@task.Animal.Name
+                        </span>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(task.Description))
+                {
+                    <div class="vt-card-desc">@task.Description</div>
+                }
+
+                <!-- Мета -->
+                <div class="vt-card-meta">
+                    <span><i class="fas fa-calendar me-1"></i>@task.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                    @if (volunteerCount > 0)
+                    {
+                        <span style="color:#3b82f6;">
+                            <i class="fas fa-user-check me-1"></i>@volunteerCount волонт.
+                        </span>
+                    }
+                    else if (task.Status == "Открыта")
+                    {
+                        <span style="color:#9ca3af;"><i class="fas fa-hourglass-half me-1"></i>Ожидает</span>
+                    }
+                </div>
+
+                @if (task.Status == "Открыта")
+                {
+                    <form asp-action="CancelMyVolunteerTask" method="post"
+                          onsubmit="return confirm('Отменить запрос «@task.Title»?')"
+                          style="margin-top:10px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@task.Id" />
+                        <button type="submit" class="vt-cancel-btn">
+                            <i class="fas fa-xmark me-1"></i>Отменить запрос
+                        </button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+}
+
+<style>
+    /* ── ЗАГОЛОВОК ──────────────────────────────── */
+    .vt-header {
+        margin-bottom:22px;
+    }
+    .vt-header h2 { font-size:1.35rem; font-weight:800; color:#1a2332; margin:0; }
+    .vt-header p  { font-size:.82rem; color:#7a8899; margin:4px 0 0; }
+
+    /* ── ФОРМА СОЗДАНИЯ ─────────────────────────── */
+    .vt-create-card {
+        background:#fff; border-radius:16px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        margin-bottom:20px; overflow:hidden;
+    }
+    .vt-create-head {
+        display:flex; align-items:center; gap:14px;
+        padding:16px 22px;
+        background:#fafbfc; border-bottom:1px solid #e8edf2;
+        user-select:none;
+    }
+    .vt-create-head:hover { background:#f3f4f6; }
+    .vt-create-icon {
+        width:38px; height:38px; border-radius:10px; flex-shrink:0;
+        background:linear-gradient(135deg,#ff6b6b,#ffd166);
+        display:flex; align-items:center; justify-content:center;
+        color:#0f1b2d; font-size:.9rem;
+    }
+    .vt-create-title { font-size:.9rem; font-weight:700; color:#1a2332; }
+    .vt-create-sub   { font-size:.72rem; color:#7a8899; margin-top:2px; }
+    .vt-chevron      { color:#7a8899; font-size:.8rem; }
+
+    .vt-form-body  { padding:22px; }
+    .vt-form-grid  {
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:16px;
+    }
+    .vt-form-col-wide { grid-column:span 2; }
+    .vt-form-col-full { grid-column:span 2; }
+
+    .vt-label {
+        display:block; font-size:.78rem; font-weight:700;
+        color:#374151; margin-bottom:6px;
+    }
+    .vt-req { color:#ef4444; }
+    .vt-opt { font-weight:400; color:#9ca3af; }
+
+    .vt-input, .vt-select {
+        width:100%; border:1.5px solid #e4eaf0;
+        border-radius:10px; padding:9px 13px;
+        font-size:.85rem; color:#1a2332;
+        background:#fff; outline:none;
+        font-family:inherit;
+        transition:border-color .18s;
+    }
+    .vt-input:focus, .vt-select:focus { border-color:#ff6b6b; }
+    .vt-textarea { resize:vertical; min-height:80px; }
+
+    .vt-form-footer { display:flex; justify-content:flex-end; margin-top:18px; }
+    .vt-submit-btn {
+        display:inline-flex; align-items:center;
+        background:linear-gradient(135deg,#ff6b6b,#ffd166);
+        color:#0f1b2d; font-size:.85rem; font-weight:700;
+        padding:10px 24px; border-radius:10px; border:none;
+        cursor:pointer; transition:opacity .18s;
+    }
+    .vt-submit-btn:hover { opacity:.88; }
+
+    /* ── СТАТИСТИКА ─────────────────────────────── */
+    .vt-stats {
+        display:grid; grid-template-columns:repeat(4,1fr);
+        gap:14px; margin-bottom:22px;
+    }
+    .vt-stat {
+        background:#fff; border-radius:14px;
+        padding:18px; text-align:center;
+        box-shadow:0 2px 14px rgba(0,0,0,.06);
+    }
+    .vt-stat-val { font-size:2rem; font-weight:800; line-height:1; }
+    .vt-stat-lbl { font-size:.7rem; color:#7a8899; margin-top:6px; text-transform:uppercase; letter-spacing:.5px; }
+
+    /* ── ЗАГОЛОВОК СПИСКА ───────────────────────── */
+    .vt-section-title {
+        font-size:.92rem; font-weight:800; color:#1a2332;
+        margin-bottom:16px; display:flex; align-items:center;
+    }
+    .vt-section-title i { color:#ff6b6b; }
+
+    /* ── ПУСТОЙ СТЕЙТ ───────────────────────────── */
+    .vt-empty {
+        background:#fff; border-radius:16px;
+        padding:50px; text-align:center; color:#bbb;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+    }
+    .vt-empty i    { font-size:2.5rem; opacity:.25; display:block; margin-bottom:14px; }
+    .vt-empty p    { font-size:.9rem; color:#7a8899; margin:0 0 4px; }
+    .vt-empty small{ font-size:.76rem; color:#bbb; }
+
+    /* ── СЕТКА КАРТОЧЕК ─────────────────────────── */
+    .vt-grid {
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+        gap:16px;
+    }
+    .vt-card {
+        background:#fff; border-radius:14px;
+        padding:18px 18px 16px;
+        box-shadow:0 2px 14px rgba(0,0,0,.07);
+        display:flex; flex-direction:column; gap:10px;
+        transition:transform .2s, box-shadow .2s;
+    }
+    .vt-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,.11); }
+
+    .vt-card-head {
+        display:flex; align-items:flex-start;
+        justify-content:space-between; gap:10px;
+    }
+    .vt-card-title {
+        font-size:.9rem; font-weight:700; color:#1a2332;
+        flex:1;
+    }
+    .vt-status-badge {
+        font-size:.68rem; font-weight:700;
+        padding:3px 9px; border-radius:20px;
+        white-space:nowrap; flex-shrink:0;
+        display:inline-flex; align-items:center;
+    }
+
+    .vt-card-tags { display:flex; flex-wrap:wrap; gap:6px; }
+    .vt-tag {
+        font-size:.68rem; font-weight:600;
+        padding:3px 9px; border-radius:20px;
+    }
+
+    .vt-card-desc {
+        font-size:.8rem; color:#6b7280;
+        line-height:1.5;
+    }
+
+    .vt-card-meta {
+        display:flex; gap:16px; flex-wrap:wrap;
+        font-size:.72rem; color:#9ca3af;
+    }
+
+    .vt-cancel-btn {
+        width:100%; padding:8px;
+        background:#fef2f2; color:#dc2626;
+        border:1.5px solid #fecaca;
+        border-radius:9px; font-size:.78rem; font-weight:700;
+        cursor:pointer; display:flex; align-items:center;
+        justify-content:center; gap:4px;
+        transition:all .18s;
+    }
+    .vt-cancel-btn:hover { background:#dc2626; color:#fff; border-color:#dc2626; }
+
+    @@media(max-width:768px) {
+        .vt-stats    { grid-template-columns:repeat(2,1fr); }
+        .vt-form-grid { grid-template-columns:1fr; }
+        .vt-form-col-wide, .vt-form-col-full { grid-column:span 1; }
+    }
+    @@media(max-width:480px) {
+        .vt-stats { grid-template-columns:repeat(2,1fr); }
+        .vt-grid  { grid-template-columns:1fr; }
+    }
+</style>

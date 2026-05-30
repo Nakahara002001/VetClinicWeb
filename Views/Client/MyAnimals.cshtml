@@ -1,0 +1,115 @@
+@model List<VetClinicWeb.Models.Animal>
+@{
+    ViewData["Title"] = "Мои питомцы";
+}
+
+@if (TempData["Success"] is string msg)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@msg
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2><i class="fas fa-paw me-2"></i>Мои питомцы</h2>
+            <p>Управляйте профилями ваших любимцев</p>
+        </div>
+        <div class="col-auto">
+            <a asp-action="AddAnimal" class="btn btn-light px-4">
+                <i class="fas fa-plus me-2"></i>Добавить питомца
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <i class="fas fa-paw fa-4x text-muted mb-3 d-block"></i>
+        <h4 class="text-muted">Питомцев пока нет</h4>
+        <p class="text-muted">Добавьте своего первого питомца</p>
+        <a asp-action="AddAnimal" class="btn btn-green px-5 mx-auto" style="width:fit-content">
+            <i class="fas fa-plus me-2"></i>Добавить питомца
+        </a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var animal in Model)
+        {
+            var recordsCount = animal.MedicalCard?.MedicalRecords.Count ?? 0;
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="animal-avatar me-3">
+                                @switch (animal.Species?.ToLower())
+                                {
+                                    case "кошка": <i class="fas fa-cat"></i>; break;
+                                    case "собака": <i class="fas fa-dog"></i>; break;
+                                    default: <i class="fas fa-paw"></i>; break;
+                                }
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-700">@animal.Name</h5>
+                                <small class="text-muted">@animal.Species</small>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="info-item">
+                                    <div class="info-label">Порода</div>
+                                    <div class="info-val">@(animal.Breed ?? "—")</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-item">
+                                    <div class="info-label">Возраст</div>
+                                    <div class="info-val">@(animal.Age.HasValue ? $"{animal.Age} лет" : "—")</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-item">
+                                    <div class="info-label">Пол</div>
+                                    <div class="info-val">@(animal.Gender ?? "—")</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-item">
+                                    <div class="info-label">Записей в карте</div>
+                                    <div class="info-val">@recordsCount</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(animal.Notes))
+                        {
+                            <div class="alert alert-light small mb-3 py-2">
+                                <i class="fas fa-sticky-note me-2 text-warning"></i>@animal.Notes
+                            </div>
+                        }
+
+                        <a asp-controller="Client" asp-action="BookAppointment" class="btn btn-green w-100">
+                            <i class="fas fa-calendar-plus me-2"></i>Записать на приём
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .fw-700 { font-weight: 700; }
+    .btn-green { background: linear-gradient(135deg,#2E8B57,#3CB371); color:white; border:none; }
+    .btn-green:hover { background: linear-gradient(135deg,#256b45,#2E8B57); color:white; }
+    .animal-avatar { width:52px;height:52px;background:linear-gradient(135deg,#2E8B57,#3CB371);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:1.4rem; }
+    .info-item { background:#f8f9fa;border-radius:8px;padding:8px 12px; }
+    .info-label { font-size:.7rem;text-transform:uppercase;color:#999;letter-spacing:.5px; }
+    .info-val { font-weight:600;font-size:.9rem;color:#333; }
+</style>

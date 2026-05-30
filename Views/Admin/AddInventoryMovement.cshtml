@@ -1,0 +1,221 @@
+@{
+    ViewData["Title"] = "Добавить движение склада";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var items          = ViewBag.Items as List<VetClinicWeb.Models.Inventory> ?? new();
+    var selectedItemId = ViewBag.SelectedItemId as int?;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+
+            <div class="d-flex align-items-center gap-2 pt-3 pb-2 mb-3 border-bottom">
+                <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary btn-sm">← Назад</a>
+                <h1 class="h4 mb-0">📥 Движение склада</h1>
+            </div>
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    ⚠️ @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Панель текущего остатка -->
+            <div id="stockPanel" class="card mb-3 border-info d-none">
+                <div class="card-body py-2 d-flex align-items-center gap-3 flex-wrap">
+                    <span class="text-muted small">Текущий остаток:</span>
+                    <strong id="stockQty" class="fs-5"></strong>
+                    <span id="stockUnit" class="text-muted"></span>
+                    <span id="stockStatus" class="badge ms-auto"></span>
+                    <span id="stockExpiry" class="small text-muted"></span>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="AddInventoryMovement" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Товар <span class="text-danger">*</span></label>
+                            <select name="itemId" id="itemSelect" class="form-select" required>
+                                <option value="">— Выберите товар —</option>
+                                @foreach (var item in items)
+                                {
+                                    <option value="@item.Id"
+                                            data-qty="@item.Quantity.ToString("N2")"
+                                            data-min="@item.MinQuantity.ToString("N2")"
+                                            data-unit="@item.Unit"
+                                            data-expiry="@(item.ExpiryDate?.ToString("dd.MM.yyyy") ?? "")"
+                                            data-expiry-iso="@(item.ExpiryDate?.ToString("yyyy-MM-dd") ?? "")"
+                                            selected="@(selectedItemId == item.Id ? "selected" : null)">
+                                        @item.Name (@item.Unit)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Тип движения — карточки -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Тип движения <span class="text-danger">*</span></label>
+                            <div class="d-flex gap-2">
+                                <div class="mov-card border rounded-3 px-3 py-2 flex-fill text-center"
+                                     data-type="Приход" style="cursor:pointer" onclick="selectMovType('Приход', this)">
+                                    <input class="form-check-input d-none" type="radio" name="movType" id="movPrikhod" value="Приход" required>
+                                    <div class="fs-5">📥</div>
+                                    <div class="small fw-semibold">Приход</div>
+                                    <div class="text-muted" style="font-size:.72rem">пополнение</div>
+                                </div>
+                                <div class="mov-card border rounded-3 px-3 py-2 flex-fill text-center"
+                                     data-type="Расход" style="cursor:pointer" onclick="selectMovType('Расход', this)">
+                                    <input class="form-check-input d-none" type="radio" name="movType" id="movRaskhod" value="Расход" required>
+                                    <div class="fs-5">📤</div>
+                                    <div class="small fw-semibold">Расход</div>
+                                    <div class="text-muted" style="font-size:.72rem">использование</div>
+                                </div>
+                                <div class="mov-card border rounded-3 px-3 py-2 flex-fill text-center"
+                                     data-type="Списание" style="cursor:pointer" onclick="selectMovType('Списание', this)">
+                                    <input class="form-check-input d-none" type="radio" name="movType" id="movSpisanie" value="Списание" required>
+                                    <div class="fs-5">🗑️</div>
+                                    <div class="small fw-semibold">Списание</div>
+                                    <div class="text-muted" style="font-size:.72rem">утилизация</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Количество <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" name="quantity" id="qtyInput" class="form-control"
+                                       min="0.01" step="0.01" required placeholder="0.00" />
+                                <span class="input-group-text" id="unitLabel">—</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Причина / Примечание</label>
+                            <input type="text" name="reason" class="form-control"
+                                   placeholder="Поступление от поставщика, использовано на операции..." />
+                        </div>
+
+                        <!-- Блок только для Прихода -->
+                        <div id="prihodBlock" class="d-none">
+                            <hr class="my-3">
+                            <p class="text-muted small mb-3">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Поля ниже заполняются только при <strong>Приходе</strong>
+                            </p>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Новый срок годности партии
+                                    <span class="text-muted fw-normal">(необязательно)</span>
+                                </label>
+                                <input type="date" name="newExpiryDate" id="newExpiryDate" class="form-control" />
+                                <small class="text-muted">
+                                    Если указать — срок годности позиции автоматически обновится.
+                                    Статус «Просрочен» или «Истекает» сменится на актуальный.
+                                </small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Сумма закупки (сом)
+                                    <span class="text-muted fw-normal">(необязательно)</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="number" name="purchaseCost" id="purchaseCost"
+                                           class="form-control" min="0" step="0.01" placeholder="0.00" />
+                                    <span class="input-group-text">сом</span>
+                                </div>
+                                <small class="text-muted">
+                                    Сумма попадёт в Финансовый отчёт как расход «Закупка: @(selectedItemId.HasValue ? "товар" : "название товара")».
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-success">✅ Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    function selectMovType(type, el) {
+        document.querySelectorAll('.mov-card').forEach(function (d) {
+            d.classList.remove('border-success', 'border-danger', 'border-warning',
+                               'bg-success', 'bg-danger', 'bg-warning', 'bg-opacity-10');
+        });
+        var radio = el.querySelector('input[type=radio]');
+        if (radio) radio.checked = true;
+        if (type === 'Приход')   el.classList.add('border-success', 'bg-success', 'bg-opacity-10');
+        if (type === 'Расход')   el.classList.add('border-danger',  'bg-danger',  'bg-opacity-10');
+        if (type === 'Списание') el.classList.add('border-warning', 'bg-warning', 'bg-opacity-10');
+
+        // Показываем блок только для Прихода
+        document.getElementById('prihodBlock').classList.toggle('d-none', type !== 'Приход');
+    }
+
+    document.getElementById('itemSelect').addEventListener('change', function () {
+        var opt    = this.options[this.selectedIndex];
+        var panel  = document.getElementById('stockPanel');
+        if (this.value) {
+            var qty    = opt.dataset.qty;
+            var unit   = opt.dataset.unit;
+            var min    = parseFloat(opt.dataset.min);
+            var cur    = parseFloat(qty);
+            var expiry = opt.dataset.expiry;
+            var expiryIso = opt.dataset.expiryIso;
+
+            document.getElementById('stockQty').textContent  = qty;
+            document.getElementById('stockUnit').textContent = unit;
+            document.getElementById('unitLabel').textContent = unit;
+
+            // Статус
+            var statusEl = document.getElementById('stockStatus');
+            var today = new Date(); today.setHours(0,0,0,0);
+            var expDate = expiryIso ? new Date(expiryIso) : null;
+            var isExpired  = expDate && expDate < today;
+            var isExpiring = expDate && !isExpired && (expDate - today) / 86400000 <= 30;
+
+            if (isExpired) {
+                statusEl.textContent = 'Просрочен'; statusEl.className = 'badge bg-danger ms-auto';
+            } else if (min > 0 && cur <= min) {
+                statusEl.textContent = 'Мало запасов'; statusEl.className = 'badge bg-danger ms-auto';
+            } else if (isExpiring) {
+                statusEl.textContent = 'Истекает'; statusEl.className = 'badge bg-warning text-dark ms-auto';
+            } else {
+                statusEl.textContent = 'Норма'; statusEl.className = 'badge bg-success ms-auto';
+            }
+
+            // Срок годности
+            var expiryEl = document.getElementById('stockExpiry');
+            expiryEl.textContent = expiry ? ('Срок годности: ' + expiry) : '';
+            if (isExpired) expiryEl.className = 'small text-danger fw-semibold';
+            else expiryEl.className = 'small text-muted';
+
+            panel.classList.remove('d-none');
+
+            // Если просрочен — подставляем подсказку для нового срока
+            if (isExpired && document.getElementById('newExpiryDate').value === '') {
+                // Оставляем пустым, пусть сам выберет
+            }
+        } else {
+            panel.classList.add('d-none');
+            document.getElementById('unitLabel').textContent = '—';
+        }
+    });
+
+    window.addEventListener('DOMContentLoaded', function () {
+        var sel = document.getElementById('itemSelect');
+        if (sel.value) sel.dispatchEvent(new Event('change'));
+    });
+</script>

@@ -1,0 +1,170 @@
+﻿@model VetClinicWeb.Models.Appointment
+@{
+    ViewData["Title"] = "Создание записи";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var clients = ViewBag.Clients as IEnumerable<dynamic>;
+    var animals = ViewBag.Animals as IEnumerable<dynamic>;
+    var doctors = ViewBag.Doctors as IEnumerable<dynamic>;
+    var services = ViewBag.Services as IEnumerable<dynamic>;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">➕ Создание новой записи</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            ⚠️ @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="CreateAppointment" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Клиент *</label>
+                            <select name="clientId" class="form-select" id="clientSelect" required>
+                                <option value="">-- Выберите клиента --</option>
+                                @foreach (var client in clients)
+                                {
+                                    <option value="@client.Id">@client.FullName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Животное *</label>
+                            <select name="animalId" class="form-select" id="animalSelect" required>
+                                <option value="">-- Выберите животное --</option>
+                                @foreach (var animal in animals)
+                                {
+                                    <option value="@animal.Id" data-owner="@animal.OwnerId">@animal.Name (владелец: @animal.OwnerName)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Ветеринар</label>
+                            <select name="vetId" class="form-select">
+                                <option value="">-- Не назначен --</option>
+                                @foreach (var doctor in doctors)
+                                {
+                                    <option value="@doctor.Id">@doctor.FullName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Услуга *</label>
+                            <select name="serviceId" class="form-select" id="serviceSelect" required>
+                                <option value="">-- Выберите услугу --</option>
+                                @foreach (var service in services)
+                                {
+                                    <option value="@service.Id" data-price="@service.Price">@service.Name (@service.Price.ToString("N0") сом)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Дата приёма *</label>
+                            <input type="date" name="appointDate" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Жалобы</label>
+                            <textarea name="complaints" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Стоимость услуги (сом)</label>
+                            <input type="number" name="totalCost" class="form-control" id="totalCost" step="100" min="0" />
+                            <small class="text-muted">Оставьте пустым — будет подставлена цена из услуги</small>
+                        </div>
+
+                        <!-- Предоплата -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                💳 Предоплата (сом)
+                                <span class="badge bg-info text-dark ms-1" style="font-size:.65rem;">необязательно</span>
+                            </label>
+                            <input type="number" name="prepaymentAmount" class="form-control" id="prepaymentAmount"
+                                   step="100" min="0" placeholder="0 — без предоплаты" />
+                            <div class="mt-1 d-flex align-items-center gap-2 flex-wrap">
+                                <small class="text-muted" id="prepayHint">Будет сразу зафиксирована как доход в финансах</small>
+                                <span id="remainingHint" class="badge bg-warning text-dark d-none"></span>
+                            </div>
+                        </div>
+
+                        <!-- Скрытое поле со статусом по умолчанию -->
+                        <input type="hidden" name="status" value="Ожидание" />
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Appointments")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-success">✅ Создать</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Автозаполнение стоимости из выбранной услуги
+        document.getElementById('serviceSelect').addEventListener('change', function() {
+            var selectedOption = this.options[this.selectedIndex];
+            var price = selectedOption.getAttribute('data-price');
+            if (price) {
+                document.getElementById('totalCost').value = price;
+                updateRemainingHint();
+            }
+        });
+
+        // Фильтрация животных по выбранному клиенту
+        document.getElementById('clientSelect').addEventListener('change', function() {
+            var clientId = this.value;
+            var animalSelect = document.getElementById('animalSelect');
+            var options = animalSelect.options;
+            for (var i = 0; i < options.length; i++) {
+                var option = options[i];
+                if (option.value === "") continue;
+                var ownerId = option.getAttribute('data-owner');
+                option.style.display = (clientId === "" || ownerId === clientId) ? "" : "none";
+            }
+            animalSelect.value = "";
+        });
+
+        // Подсказка об остатке к оплате
+        function updateRemainingHint() {
+            var total   = parseFloat(document.getElementById('totalCost').value) || 0;
+            var prepay  = parseFloat(document.getElementById('prepaymentAmount').value) || 0;
+            var hint    = document.getElementById('remainingHint');
+            if (total > 0 && prepay > 0) {
+                var rem = total - prepay;
+                if (rem > 0) {
+                    hint.textContent = 'Остаток к оплате после приёма: ' + rem.toLocaleString('ru-RU') + ' сом';
+                    hint.className = 'badge bg-warning text-dark';
+                } else if (rem === 0) {
+                    hint.textContent = '✓ Полностью оплачено предоплатой';
+                    hint.className = 'badge bg-success text-white';
+                } else {
+                    hint.textContent = '⚠ Предоплата превышает стоимость';
+                    hint.className = 'badge bg-danger text-white';
+                }
+                hint.classList.remove('d-none');
+            } else {
+                hint.classList.add('d-none');
+            }
+        }
+
+        document.getElementById('totalCost').addEventListener('input', updateRemainingHint);
+        document.getElementById('prepaymentAmount').addEventListener('input', updateRemainingHint);
+    </script>
+}

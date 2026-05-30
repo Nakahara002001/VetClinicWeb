@@ -1,0 +1,1293 @@
+@{
+    ViewData["Title"] = "Запись на приём";
+    var services = ViewBag.Services as List<VetClinicWeb.Models.Service> ?? new();
+    var animals  = ViewBag.Animals  as List<VetClinicWeb.Models.Animal>  ?? new();
+    var vets     = ViewBag.Vets     as List<VetClinicWeb.Models.User>    ?? new();
+
+    // Сериализуем услуги в JSON для JS
+    var svcJson = System.Text.Json.JsonSerializer.Serialize(
+        services.Select(s => new {
+            id       = s.Id,
+            name     = s.Name,
+            category = s.Category ?? "Прочее",
+            price    = s.Price,
+            duration = s.Duration
+        })
+    );
+    var vetJson = System.Text.Json.JsonSerializer.Serialize(
+        vets.Select(v => new {
+            id   = v.Id,
+            name = v.FullName + (!string.IsNullOrEmpty(v.Specialization) ? $" ({v.Specialization})" : "")
+        })
+    );
+}
+
+@if (!string.IsNullOrEmpty(ViewBag.Error as string))
+{
+    <div class="alert alert-danger rounded-3 mb-4">
+        <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+    </div>
+}
+
+<!-- Шапка -->
+<div class="bk-hero mb-4">
+    <div class="bk-hero-icon"><i class="fas fa-calendar-plus"></i></div>
+    <div>
+        <h2 class="mb-1">Запись на приём</h2>
+        <p class="mb-0 opacity-75">Добавьте одну или несколько услуг — всё можно записать за раз</p>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
+<!-- ══════════════ Левая колонка ══════════════ -->
+<div class="col-lg-8">
+<form method="post" id="appointmentForm">
+    @Html.AntiForgeryToken()
+
+    <!-- ── Блок питомца ── -->
+    <div class="bk-card mb-4">
+        <div class="bk-card-hd">
+            <div class="bk-badge">
+                <i class="fas fa-paw"></i>
+            </div>
+            <span>Ваш питомец</span>
+        </div>
+        <div class="bk-card-body">
+            <div class="pet-toggle mb-3" id="petToggle">
+                <button type="button" class="pt-btn active" onclick="showExisting()" id="btnExisting">
+                    <i class="fas fa-paw me-1"></i> Мой питомец
+                </button>
+                <button type="button" class="pt-btn" onclick="showNew()" id="btnNew">
+                    <i class="fas fa-plus me-1"></i> Новый питомец
+                </button>
+            </div>
+            <input type="hidden" name="newOrExisting" id="newOrExisting" value="existing">
+
+            <!-- Существующий -->
+            <div id="existingBlock">
+                @if (!animals.Any())
+                {
+                    <div class="alert alert-info rounded-3 small mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        У вас ещё нет питомцев. Нажмите <strong>«Новый питомец»</strong>.
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var an in animals)
+                        {
+                            <div class="col-md-6">
+                                <label class="pet-opt w-100">
+                                    <input type="radio" name="animalId" value="@an.Id" class="d-none" onchange="selectPet(this)">
+                                    <div class="pet-tile" data-id="@an.Id">
+                                        <div class="pet-av">@(an.Name?.Length > 0 ? an.Name[0].ToString().ToUpper() : "?")</div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-700">@an.Name</div>
+                                            <div class="small text-muted">@an.Species @(!string.IsNullOrEmpty(an.Breed) ? "· " + an.Breed : "") @(an.Age.HasValue ? "· " + an.Age + " лет" : "")</div>
+                                        </div>
+                                        <div class="pet-chk ms-auto"><i class="fas fa-check-circle"></i></div>
+                                    </div>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Новый питомец -->
+            <div id="newBlock" style="display:none">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Кличка <span class="text-danger">*</span></label>
+                        <input type="text" name="animalName" class="form-control bk-input" placeholder="Имя питомца">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Вид <span class="text-danger">*</span></label>
+                        <select name="species" class="form-select bk-input">
+                            <option value="">— Выберите —</option>
+                            <option>Собака</option>
+                            <option>Кошка</option>
+                            <option>Кролик</option>
+                            <option>Птица</option>
+                            <option>Рептилия</option>
+                            <option>Грызун</option>
+                            <option>Другое</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Порода</label>
+                        <input type="text" name="breed" class="form-control bk-input" placeholder="Необязательно">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Возраст (лет)</label>
+                        <input type="number" name="age" class="form-control bk-input" min="0" max="50">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Пол</label>
+                        <select name="gender" class="form-select bk-input">
+                            <option value="">—</option>
+                            <option>Мужской</option>
+                            <option>Женский</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Примечания</label>
+                        <textarea name="notes" class="form-control bk-input" rows="2" placeholder="Аллергии, особенности поведения..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Слоты записи ── -->
+    <div id="slotsContainer"></div>
+
+    <!-- Кнопка «Добавить ещё» -->
+    <button type="button" class="bk-add-btn mb-4" onclick="addSlot()">
+        <i class="fas fa-plus me-2"></i>Добавить ещё одну запись
+    </button>
+
+    <!-- Кнопки действия -->
+    <div class="d-flex gap-3 flex-wrap">
+        <button type="button" class="bk-submit" id="btnOpenPayModal">
+            <i class="fas fa-calendar-check me-2"></i>Записаться на приём
+        </button>
+        <a asp-action="Dashboard" class="bk-cancel">Отмена</a>
+    </div>
+
+    <!-- Скрытые поля — заполняются модалкой перед submit -->
+    <input type="hidden" name="prepaymentTotal"  id="prepaymentTotalField"  value="0" />
+    <input type="hidden" name="paymentMethod"    id="paymentMethodField"    value="card" />
+</form>
+</div>
+
+<!-- ══════════════ Правая колонка — итог ══════════════ -->
+<div class="col-lg-4">
+    <div class="summary-card sticky-top" style="top:80px">
+        <div class="summary-hd">
+            <i class="fas fa-receipt me-2"></i>Итог записей
+        </div>
+        <div class="summary-body" id="summaryBody">
+            <div class="summary-empty text-muted text-center py-3">
+                <i class="fas fa-calendar-alt fa-2x mb-2 d-block opacity-25"></i>
+                Добавьте хотя бы одну запись
+            </div>
+        </div>
+        <div class="summary-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-600">Итого:</span>
+                <span class="summary-total-price"><span id="grandTotal">0</span> сом</span>
+            </div>
+            <div class="summary-note mt-2">
+                <i class="fas fa-credit-card me-1"></i>
+                Можно внести предоплату при записи
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ══════════════ Модальное окно оплаты ══════════════ -->
+<div class="modal fade" id="payModal" tabindex="-1" aria-labelledby="payModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:520px;">
+        <div class="modal-content" style="border-radius:20px;overflow:hidden;border:none;position:relative;">
+
+            <!-- ── Оверлей обработки платежа ── -->
+            <div id="payProcOverlay" style="display:none;position:absolute;inset:0;background:#fff;
+                 z-index:30;flex-direction:column;align-items:center;justify-content:center;
+                 text-align:center;padding:40px;border-radius:20px;">
+                <!-- Спиннер -->
+                <div id="payProcSpinner">
+                    <div style="width:60px;height:60px;border:5px solid #ede9fe;
+                                border-top-color:#7c3aed;border-radius:50%;
+                                animation:paySpinAnim .75s linear infinite;margin:0 auto 20px;"></div>
+                    <div style="font-weight:700;font-size:1.1rem;color:#333;">Обрабатываем платёж...</div>
+                    <div style="font-size:.82rem;color:#aaa;margin-top:6px;">Пожалуйста, не закрывайте окно</div>
+                </div>
+                <!-- Результат -->
+                <div id="payProcResult" style="display:none;width:100%;"></div>
+            </div>
+
+            <!-- Шапка -->
+            <div class="modal-header py-3" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;">
+                <h5 class="modal-title fw-bold text-white" id="payModalLabel">
+                    <i class="fas fa-receipt me-2"></i>Подтверждение и оплата
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- Тело -->
+            <div class="modal-body p-4">
+                <!-- Сводка записей -->
+                <div id="payModalSummary" class="mb-3"
+                     style="background:#fafafa;border-radius:12px;padding:14px 16px;border:1px solid #f0f0f0;"></div>
+
+                <!-- Итоговая сумма -->
+                <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+                    <span class="fw-bold" style="font-size:.95rem;">Итого к оплате:</span>
+                    <span id="payModalTotal" class="fw-bold" style="font-size:1.2rem;color:#7c3aed;"></span>
+                </div>
+
+                <!-- ── Выбор способа оплаты ─────────────────────────────── -->
+                <div class="mb-3">
+                    <div class="fw-bold mb-2" style="font-size:.88rem;color:#444;">Способ оплаты</div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" id="btnPayCard" onclick="selectPayMethod('card')"
+                                class="pay-mth-btn pay-mth-active">
+                            <i class="fas fa-credit-card me-1"></i>Картой онлайн
+                        </button>
+                        <button type="button" id="btnPayCash" onclick="selectPayMethod('cash')"
+                                class="pay-mth-btn">
+                            <i class="fas fa-money-bill-wave me-1"></i>Наличными в клинике
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ═══════════ БЛОК ОПЛАТЫ КАРТОЙ ═══════════ -->
+                <div id="cardPanel">
+                    <!-- Визуальная карточка -->
+                    <div class="card-preview mb-3" id="cardPreviewBox">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                            <i class="fas fa-microchip" style="color:#ffd166;font-size:1.3rem;"></i>
+                            <div id="cardTypeBadge" style="font-size:.7rem;font-weight:800;letter-spacing:2px;
+                                 opacity:.9;color:#fff;text-transform:uppercase;"></div>
+                        </div>
+                        <div class="card-preview-num" id="dispCardNum">•••• •••• •••• ••••</div>
+                        <div style="display:flex;justify-content:space-between;margin-top:10px;">
+                            <div>
+                                <div class="card-preview-hint">Имя держателя</div>
+                                <div class="card-preview-val" id="dispCardName">ИМЯ ДЕРЖАТЕЛЯ</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="card-preview-hint">Срок</div>
+                                <div class="card-preview-val" id="dispCardExp">ММ/ГГ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Поля ввода карты -->
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Номер карты <span class="text-danger">*</span></label>
+                        <input type="text" id="cardNumber" class="form-control" inputmode="numeric"
+                               placeholder="0000 0000 0000 0000" maxlength="19"
+                               oninput="fmtCardNum(this)" autocomplete="cc-number"
+                               style="font-family:monospace;font-size:.95rem;letter-spacing:1px;">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Имя держателя карты <span class="text-danger">*</span></label>
+                        <input type="text" id="cardName" class="form-control"
+                               placeholder="IVAN IVANOV" oninput="onCardNameInput(this)"
+                               autocomplete="cc-name"
+                               style="text-transform:uppercase;">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Срок действия <span class="text-danger">*</span></label>
+                            <input type="text" id="cardExpiry" class="form-control" inputmode="numeric"
+                                   placeholder="ММ/ГГ" maxlength="5"
+                                   oninput="fmtExpiry(this)" autocomplete="cc-exp">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">CVV / CVC <span class="text-danger">*</span></label>
+                            <div class="position-relative">
+                                <input type="password" id="cardCvv" class="form-control"
+                                       placeholder="•••" maxlength="4" autocomplete="cc-csc"
+                                       style="padding-right:38px;">
+                                <i class="fas fa-question-circle" title="3 или 4 цифры на обороте карты"
+                                   style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#ccc;font-size:.85rem;cursor:help;"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Сумма оплаты картой -->
+                    <div style="background:#f5f3ff;border-radius:14px;padding:16px;border:1.5px solid #c4b5fd;">
+                        <div class="fw-bold mb-1" style="font-size:.88rem;color:#6d28d9;">
+                            💳 Сумма онлайн-оплаты <span class="text-danger">*</span>
+                        </div>
+                        <div class="text-muted mb-2" style="font-size:.78rem;">
+                            Спишется с карты сейчас. Остаток оплатите в клинике после приёма.
+                        </div>
+                        <div class="position-relative">
+                            <input type="number" id="prepayInput" class="form-control" min="1" step="100"
+                                   placeholder="Введите сумму к оплате"
+                                   style="border-radius:10px;border:2px solid #c4b5fd;padding-right:46px;"
+                                   oninput="updateRemainingMsg(window._modalTotal)">
+                            <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#999;font-size:.8rem;pointer-events:none;">сом</span>
+                        </div>
+                        <div class="d-flex gap-2 mt-2 flex-wrap" id="quickPrepayBtns"></div>
+                        <div id="remainingMsg" class="mt-2" style="font-size:.8rem;display:none;"></div>
+                    </div>
+
+                    <!-- Подсказка: тестовые карты -->
+                    <div class="mt-3">
+                        <button type="button" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'"
+                                style="background:none;border:none;color:#7c3aed;font-size:.75rem;
+                                       font-weight:600;cursor:pointer;padding:0;">
+                            <i class="fas fa-flask me-1"></i>Тестовые номера карт ▾
+                        </button>
+                        <div style="display:none;margin-top:8px;background:#faf5ff;border-radius:10px;
+                                    padding:12px 14px;border:1px solid #ede9fe;">
+                            <div style="font-size:.7rem;color:#7c3aed;font-weight:700;margin-bottom:8px;
+                                        text-transform:uppercase;letter-spacing:.5px;">Для тестирования</div>
+                            <table style="width:100%;font-size:.72rem;border-collapse:collapse;">
+                                <tr style="border-bottom:1px solid #ede9fe;">
+                                    <td style="padding:5px 0;font-family:monospace;font-weight:700;color:#333;cursor:pointer;"
+                                        onclick="fillTestCard('4242424242424242')">4242 4242 4242 4242</td>
+                                    <td style="padding:5px 0;color:#15803d;font-weight:600;">✅ Успешная оплата (Visa)</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #ede9fe;">
+                                    <td style="padding:5px 0;font-family:monospace;font-weight:700;color:#333;cursor:pointer;"
+                                        onclick="fillTestCard('5500000000000004')">5500 0000 0000 0004</td>
+                                    <td style="padding:5px 0;color:#15803d;font-weight:600;">✅ Успешная оплата (MC)</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #ede9fe;">
+                                    <td style="padding:5px 0;font-family:monospace;font-weight:700;color:#333;cursor:pointer;"
+                                        onclick="fillTestCard('4000000000000002')">4000 0000 0000 0002</td>
+                                    <td style="padding:5px 0;color:#dc2626;font-weight:600;">❌ Карта отклонена</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #ede9fe;">
+                                    <td style="padding:5px 0;font-family:monospace;font-weight:700;color:#333;cursor:pointer;"
+                                        onclick="fillTestCard('4000000000000069')">4000 0000 0000 0069</td>
+                                    <td style="padding:5px 0;color:#dc2626;font-weight:600;">❌ Просроченная карта</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:5px 0;font-family:monospace;font-weight:700;color:#333;cursor:pointer;"
+                                        onclick="fillTestCard('4000000000000127')">4000 0000 0000 0127</td>
+                                    <td style="padding:5px 0;color:#dc2626;font-weight:600;">❌ Неверный CVV</td>
+                                </tr>
+                            </table>
+                            <div style="font-size:.68rem;color:#bbb;margin-top:8px;">
+                                Нажмите на номер — заполнится автоматически · Срок: любая будущая дата · CVV: любые 3 цифры (кроме 000)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cardError" class="alert alert-danger py-2 mt-2 mb-0 small" style="display:none;"></div>
+
+                    <div class="mt-2 d-flex align-items-center gap-2 text-muted" style="font-size:.75rem;">
+                        <i class="fas fa-shield-alt text-success"></i>
+                        Чек будет выслан на вашу электронную почту
+                        <i class="fas fa-lock text-muted ms-auto"></i>
+                    </div>
+                </div>
+
+                <!-- ═══════════ БЛОК НАЛИЧНЫХ ═══════════ -->
+                <div id="cashPanel" style="display:none;">
+                    <div style="background:#f0fdf4;border-radius:14px;padding:22px;border:1.5px solid #86efac;text-align:center;">
+                        <div style="font-size:2.5rem;margin-bottom:8px;">💵</div>
+                        <div class="fw-bold" style="color:#15803d;font-size:1rem;">Оплата в клинике</div>
+                        <div class="text-muted mt-1" style="font-size:.85rem;">
+                            Оплатите наличными кассиру после окончания приёма
+                        </div>
+                    </div>
+                    <!-- Скрытый инпут — всегда 0 для наличных -->
+                    <input type="hidden" id="cashPrepayInput" value="0">
+                    <div id="quickCashBtns" style="display:none;"></div>
+                    <div id="cashRemainingMsg" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Футер -->
+            <div class="modal-footer" style="border:none;padding:16px 24px 20px;">
+                <button type="button" class="btn btn-outline-secondary rounded-3 px-4"
+                        data-bs-dismiss="modal">
+                    Отмена
+                </button>
+                <button type="button" class="btn text-white fw-bold rounded-3 px-4" id="btnConfirmBook"
+                        style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;
+                               box-shadow:0 4px 14px rgba(124,58,237,.3);">
+                    <i class="fas fa-check me-1"></i>Подтвердить запись
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ Стили ══════════════ -->
+<style>
+/* Цвета темы */
+:root{--coral:#ff6b6b;--amber:#ffd166;--dark:#1a1a2e;}
+
+.bk-hero{
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    border-radius:20px;padding:28px 32px;color:white;
+    display:flex;align-items:center;gap:20px;
+}
+.bk-hero-icon{
+    width:60px;height:60px;border-radius:16px;
+    background:rgba(255,255,255,.2);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.6rem;flex-shrink:0;
+}
+.bk-hero h2{font-weight:700;font-size:1.6rem;margin:0;}
+
+/* Карточка */
+.bk-card{background:white;border-radius:20px;box-shadow:0 2px 16px rgba(0,0,0,.07);overflow:hidden;}
+.bk-card-hd{
+    display:flex;align-items:center;gap:12px;
+    padding:16px 22px;
+    background:#fff8f8;border-bottom:1px solid #fde8e8;
+    font-weight:700;color:var(--coral);font-size:1rem;
+}
+.bk-badge{
+    width:32px;height:32px;border-radius:50%;
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    color:white;display:flex;align-items:center;justify-content:center;
+    font-size:.85rem;flex-shrink:0;
+}
+.bk-card-body{padding:22px;}
+
+/* Питомцы */
+.pet-toggle{display:flex;gap:6px;background:#f5f5f5;padding:4px;border-radius:12px;width:fit-content;}
+.pt-btn{
+    padding:8px 18px;border-radius:9px;border:none;background:transparent;
+    font-weight:600;font-size:.85rem;color:#888;cursor:pointer;transition:all .2s;
+}
+.pt-btn.active{background:white;color:var(--coral);box-shadow:0 2px 8px rgba(0,0,0,.12);}
+
+.pet-tile{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;border:2px solid #eee;border-radius:12px;
+    cursor:pointer;transition:all .2s;background:#fafafa;
+}
+.pet-tile:hover{border-color:var(--coral);background:#fff5f5;}
+.pet-tile.selected{border-color:var(--coral);background:#fff0f0;}
+.pet-av{
+    width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    color:white;font-weight:700;font-size:1.05rem;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.pet-chk{color:#ddd;font-size:1.1rem;transition:color .2s;}
+.pet-tile.selected .pet-chk{color:var(--coral);}
+.fw-700{font-weight:700;font-size:.9rem;}
+
+/* Слот записи */
+.slot-card{
+    background:white;border-radius:20px;
+    box-shadow:0 2px 16px rgba(0,0,0,.07);
+    overflow:hidden;margin-bottom:16px;
+    border:2px solid transparent;transition:border-color .2s;
+}
+.slot-card:hover{border-color:#fde8e8;}
+.slot-hd{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;
+    background:#fff8f8;border-bottom:1px solid #fde8e8;
+}
+.slot-title{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--coral);}
+.slot-num{
+    width:28px;height:28px;border-radius:50%;
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    color:white;font-weight:700;font-size:.8rem;
+    display:flex;align-items:center;justify-content:center;
+}
+.slot-del{
+    background:none;border:none;color:#ccc;font-size:1rem;
+    cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .2s;
+}
+.slot-del:hover{color:#e53e3e;background:#fff5f5;}
+.slot-body{padding:20px;}
+
+/* Инпуты */
+.bk-input,.bk-select{
+    border:2px solid #f0f0f0;border-radius:10px;
+    padding:10px 14px;font-size:.9rem;
+    transition:border-color .2s;
+    width:100%;
+}
+.bk-input:focus,.bk-select:focus{
+    border-color:var(--coral);outline:none;
+    box-shadow:0 0 0 3px rgba(255,107,107,.1);
+}
+.form-control.bk-input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,107,107,.1);}
+.form-select.bk-input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,107,107,.1);}
+
+/* Добавить слот */
+.bk-add-btn{
+    width:100%;padding:14px;
+    border:2px dashed #ffb3b3;background:#fff8f8;
+    border-radius:16px;color:var(--coral);
+    font-weight:700;font-size:.95rem;
+    cursor:pointer;transition:all .2s;
+}
+.bk-add-btn:hover{background:#fff0f0;border-color:var(--coral);}
+
+/* Submit */
+.bk-submit{
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    color:white;border:none;border-radius:12px;
+    padding:14px 32px;font-weight:700;font-size:1rem;
+    cursor:pointer;transition:all .2s;
+    box-shadow:0 4px 15px rgba(255,107,107,.35);
+}
+.bk-submit:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,107,107,.45);}
+.bk-cancel{
+    padding:14px 24px;border-radius:12px;
+    border:2px solid #e0e0e0;background:white;
+    color:#666;font-weight:600;text-decoration:none;
+    display:inline-flex;align-items:center;transition:all .2s;
+}
+.bk-cancel:hover{border-color:#ccc;color:#444;}
+
+/* Сайдбар */
+.summary-card{
+    background:white;border-radius:20px;
+    box-shadow:0 2px 16px rgba(0,0,0,.08);overflow:hidden;
+}
+.summary-hd{
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    color:white;padding:16px 20px;font-weight:700;font-size:1rem;
+}
+.summary-body{padding:16px 20px;min-height:60px;}
+.summary-footer{padding:14px 20px;border-top:2px solid #fde8e8;background:#fff8f8;}
+.summary-total-price{font-weight:800;color:var(--coral);font-size:1.15rem;}
+.summary-note{font-size:.75rem;color:#999;}
+.fw-600{font-weight:600;}
+
+/* Слот в сайдбаре */
+.smr-slot{
+    padding:10px 0;border-bottom:1px solid #f5f5f5;
+}
+.smr-slot:last-child{border-bottom:none;}
+.smr-svc{font-weight:700;font-size:.88rem;color:#1a1a1a;}
+.smr-meta{font-size:.78rem;color:#888;margin-top:2px;}
+.smr-price{font-weight:800;color:var(--coral);font-size:.95rem;white-space:nowrap;}
+
+/* Способ оплаты */
+.pay-mth-btn{
+    flex:1;padding:10px 8px;border-radius:12px;
+    border:2px solid #e2e8f0;background:white;
+    font-weight:600;font-size:.85rem;color:#64748b;
+    cursor:pointer;transition:all .2s;text-align:center;
+}
+.pay-mth-btn:hover{border-color:#a78bfa;color:#7c3aed;}
+.pay-mth-active{
+    border-color:#7c3aed!important;background:#f5f3ff!important;
+    color:#7c3aed!important;box-shadow:0 0 0 3px rgba(124,58,237,.12);
+}
+
+/* Визуальная карточка */
+.card-preview{
+    background:linear-gradient(135deg,#1a1a2e 0%,#2d1b69 100%);
+    border-radius:16px;padding:20px 24px;color:white;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+    min-height:130px;position:relative;
+}
+.card-preview-num{
+    font-size:1.1rem;letter-spacing:3px;font-weight:700;
+    font-family:monospace;margin-top:10px;
+}
+.card-preview-hint{font-size:.65rem;opacity:.6;text-transform:uppercase;letter-spacing:.5px;}
+.card-preview-val{font-size:.8rem;font-weight:600;letter-spacing:.5px;margin-top:2px;}
+
+/* Спиннер */
+@@keyframes paySpinAnim { to { transform: rotate(360deg); } }
+</style>
+
+@section Scripts {
+<script>
+// ── Вспомогательные функции ошибки времени ───────────────────────
+function showTimeError(input, msg) {
+    input.classList.add('is-invalid');
+    let fb = input.nextElementSibling;
+    if (!fb || !fb.classList.contains('time-error')) {
+        fb = document.createElement('div');
+        fb.className = 'time-error text-danger small mt-1';
+        input.parentNode.insertBefore(fb, input.nextSibling);
+    }
+    fb.textContent = msg;
+    input.value = '';
+}
+function clearTimeError(input) {
+    input.classList.remove('is-invalid');
+    const fb = input.nextElementSibling;
+    if (fb && fb.classList.contains('time-error')) fb.remove();
+}
+
+// ── Данные с сервера ──────────────────────────────────────────────
+const SERVICES = @Html.Raw(svcJson);
+const VETS     = @Html.Raw(vetJson);
+
+// Группировка услуг по категории
+const SVC_BY_CAT = {};
+SERVICES.forEach(s => {
+    if (!SVC_BY_CAT[s.category]) SVC_BY_CAT[s.category] = [];
+    SVC_BY_CAT[s.category].push(s);
+});
+
+let slotCount = 0;
+const slotData = {};   // slotData[id] = { serviceId, price, date, vetName }
+
+// ── Строим <select> с категориями ────────────────────────────────
+function buildServiceSelect(name) {
+    const sel = document.createElement('select');
+    sel.name  = name;
+    sel.className = 'form-select bk-input';
+    sel.required  = true;
+
+    const ph = document.createElement('option');
+    ph.value = ''; ph.textContent = '— Выберите услугу —';
+    sel.appendChild(ph);
+
+    Object.keys(SVC_BY_CAT).sort().forEach(cat => {
+        const grp = document.createElement('optgroup');
+        grp.label = cat;
+        SVC_BY_CAT[cat].forEach(s => {
+            const o = document.createElement('option');
+            o.value       = s.id;
+            o.textContent = s.name + ' — ' + s.price.toLocaleString('ru-RU') + ' сом'
+                          + (s.duration > 0 ? ' (' + s.duration + ' мин)' : '');
+            o.dataset.price    = s.price;
+            o.dataset.duration = s.duration;
+            o.dataset.name     = s.name;
+            grp.appendChild(o);
+        });
+        sel.appendChild(grp);
+    });
+    return sel;
+}
+
+// ── Строим <select> врачей ────────────────────────────────────────
+function buildVetSelect(name) {
+    const sel = document.createElement('select');
+    sel.name  = name;
+    sel.className = 'form-select bk-input';
+
+    const ph = document.createElement('option');
+    ph.value = ''; ph.textContent = '— Любой доступный врач —';
+    sel.appendChild(ph);
+
+    VETS.forEach(v => {
+        const o = document.createElement('option');
+        o.value       = v.id;
+        o.textContent = v.name;
+        sel.appendChild(o);
+    });
+    return sel;
+}
+
+// ── Добавить слот ─────────────────────────────────────────────────
+function addSlot() {
+    slotCount++;
+    const id = slotCount;
+    slotData[id] = { serviceId: null, price: 0, date: '', vetName: '' };
+
+    const card = document.createElement('div');
+    card.className = 'slot-card';
+    card.id = 'slot-' + id;
+
+    // Заголовок
+    const hd = document.createElement('div');
+    hd.className = 'slot-hd';
+    hd.innerHTML = `
+        <div class="slot-title">
+            <div class="slot-num">${id}</div>
+            <span>Запись #${id}</span>
+        </div>
+        <button type="button" class="slot-del" onclick="removeSlot(${id})" title="Удалить запись">
+            <i class="fas fa-times"></i>
+        </button>
+    `;
+
+    // Тело
+    const body = document.createElement('div');
+    body.className = 'slot-body';
+
+    // Строка 1 — услуга
+    const row1 = document.createElement('div');
+    row1.className = 'mb-3';
+    const lbl1 = document.createElement('label');
+    lbl1.className = 'form-label fw-semibold small';
+    lbl1.innerHTML = 'Услуга <span class="text-danger">*</span>';
+    row1.appendChild(lbl1);
+    const svcSel = buildServiceSelect('serviceId');
+    svcSel.addEventListener('change', function() {
+        const opt = this.options[this.selectedIndex];
+        slotData[id].serviceId = this.value ? parseInt(this.value) : null;
+        slotData[id].price     = this.value ? parseFloat(opt.dataset.price) : 0;
+        updateSummary();
+    });
+    row1.appendChild(svcSel);
+    body.appendChild(row1);
+
+    // Строка 2 — дата + врач
+    const row2 = document.createElement('div');
+    row2.className = 'row g-3 mb-3';
+
+    // Дата
+    const col1 = document.createElement('div');
+    col1.className = 'col-md-6';
+    const lbl2 = document.createElement('label');
+    lbl2.className = 'form-label fw-semibold small';
+    lbl2.innerHTML = 'Дата и время <span class="text-danger">*</span>';
+    const dtInput = document.createElement('input');
+    dtInput.type      = 'datetime-local';
+    dtInput.name      = 'appointDate';
+    dtInput.required  = true;
+    dtInput.className = 'form-control bk-input';
+    const minDt = new Date(Date.now() + 3600000);
+    dtInput.min = minDt.toISOString().slice(0, 16);
+    dtInput.addEventListener('change', function() {
+        const chosen = this.value;
+        if (!chosen) { slotData[id].date = ''; updateSummary(); return; }
+
+        // Проверяем конфликт с другими слотами в форме
+        let conflict = false;
+        document.querySelectorAll('.slot-card').forEach(s => {
+            if (s.id === 'slot-' + id) return;
+            const otherDt = s.querySelector('input[type="datetime-local"]');
+            if (otherDt && otherDt.value === chosen) conflict = true;
+        });
+
+        if (conflict) {
+            showTimeError(this, '⛔ Это время уже занято другой записью в этом наборе — выберите другое время');
+            slotData[id].date = '';
+            updateSummary();
+            return;
+        }
+
+        clearTimeError(this);
+        slotData[id].date = chosen;
+        updateSummary();
+    });
+    col1.appendChild(lbl2);
+    col1.appendChild(dtInput);
+
+    // Врач
+    const col2 = document.createElement('div');
+    col2.className = 'col-md-6';
+    const lbl3 = document.createElement('label');
+    lbl3.className = 'form-label fw-semibold small';
+    lbl3.textContent = 'Врач (необязательно)';
+    const vetSel = buildVetSelect('vetId');
+    vetSel.addEventListener('change', function() {
+        slotData[id].vetName = this.value
+            ? this.options[this.selectedIndex].text
+            : 'Любой врач';
+        updateSummary();
+    });
+    col2.appendChild(lbl3);
+    col2.appendChild(vetSel);
+
+    row2.appendChild(col1);
+    row2.appendChild(col2);
+    body.appendChild(row2);
+
+    // Жалобы
+    const row3 = document.createElement('div');
+    row3.className = 'mb-0';
+    const lbl4 = document.createElement('label');
+    lbl4.className = 'form-label fw-semibold small';
+    lbl4.textContent = 'Жалобы / описание проблемы';
+    const ta = document.createElement('textarea');
+    ta.name      = 'complaints';
+    ta.className = 'form-control bk-input';
+    ta.rows      = 2;
+    ta.placeholder = 'Опишите, что беспокоит вашего питомца...';
+    row3.appendChild(lbl4);
+    row3.appendChild(ta);
+    body.appendChild(row3);
+
+    card.appendChild(hd);
+    card.appendChild(body);
+    document.getElementById('slotsContainer').appendChild(card);
+
+    updateSummary();
+}
+
+// ── Удалить слот ──────────────────────────────────────────────────
+function removeSlot(id) {
+    const el = document.getElementById('slot-' + id);
+    if (el) el.remove();
+    delete slotData[id];
+    updateSummary();
+}
+
+// ── Обновить сайдбар ──────────────────────────────────────────────
+const MONTHS = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function fmtDate(val) {
+    if (!val) return 'дата не выбрана';
+    const d = new Date(val);
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear()
+         + ', ' + String(d.getHours()).padStart(2,'0')
+         + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function updateSummary() {
+    const body = document.getElementById('summaryBody');
+    const ids  = Object.keys(slotData).filter(k => document.getElementById('slot-' + k));
+
+    if (ids.length === 0) {
+        body.innerHTML = `<div class="summary-empty text-muted text-center py-3">
+            <i class="fas fa-calendar-alt fa-2x mb-2 d-block opacity-25"></i>
+            Добавьте хотя бы одну запись</div>`;
+        document.getElementById('grandTotal').textContent = '0';
+        return;
+    }
+
+    let html  = '';
+    let total = 0;
+
+    ids.forEach((k, idx) => {
+        const d = slotData[k];
+        // Получаем актуальное название из select
+        const slotEl = document.getElementById('slot-' + k);
+        const svcSel = slotEl ? slotEl.querySelector('select[name="serviceId"]') : null;
+        const svcName = svcSel && svcSel.value
+            ? svcSel.options[svcSel.selectedIndex].dataset.name
+            : null;
+        const price = d.price || 0;
+        total += price;
+
+        html += `<div class="smr-slot d-flex justify-content-between align-items-start gap-2">
+            <div>
+                <div class="smr-svc">${svcName ? svcName : '<span class="text-muted">Запись #' + (idx+1) + ' — услуга не выбрана</span>'}</div>
+                <div class="smr-meta">
+                    <i class="fas fa-calendar me-1"></i>${fmtDate(d.date)}
+                    ${d.vetName ? '<br><i class="fas fa-user-md me-1"></i>' + d.vetName : ''}
+                </div>
+            </div>
+            <div class="smr-price">${price > 0 ? price.toLocaleString('ru-RU') + ' сом' : '—'}</div>
+        </div>`;
+    });
+
+    body.innerHTML = html;
+    document.getElementById('grandTotal').textContent = total.toLocaleString('ru-RU');
+}
+
+// ── Переключатель питомца ─────────────────────────────────────────
+function showExisting() {
+    document.getElementById('existingBlock').style.display = 'block';
+    document.getElementById('newBlock').style.display      = 'none';
+    document.getElementById('newOrExisting').value         = 'existing';
+    document.getElementById('btnExisting').classList.add('active');
+    document.getElementById('btnNew').classList.remove('active');
+}
+function showNew() {
+    document.getElementById('existingBlock').style.display = 'none';
+    document.getElementById('newBlock').style.display      = 'block';
+    document.getElementById('newOrExisting').value         = 'new';
+    document.getElementById('btnNew').classList.add('active');
+    document.getElementById('btnExisting').classList.remove('active');
+}
+
+function selectPet(input) {
+    document.querySelectorAll('.pet-tile').forEach(t => t.classList.remove('selected'));
+    const tile = input.closest('.pet-opt').querySelector('.pet-tile');
+    if (tile) tile.classList.add('selected');
+}
+
+// ── Валидация формы (общая) ───────────────────────────────────────
+function validateForm() {
+    const slots = document.querySelectorAll('.slot-card');
+    if (slots.length === 0) {
+        alert('Добавьте хотя бы одну запись на приём!');
+        return false;
+    }
+    const mode = document.getElementById('newOrExisting').value;
+    if (mode === 'existing') {
+        const checked = document.querySelector('input[name="animalId"]:checked');
+        if (!checked) {
+            alert('Выберите питомца или переключитесь на «Новый питомец».');
+            return false;
+        }
+    }
+    const seenDates = {};
+    let dupError = false;
+    slots.forEach(s => {
+        const dtInp = s.querySelector('input[type="datetime-local"]');
+        if (!dtInp || !dtInp.value) return;
+        if (seenDates[dtInp.value]) {
+            showTimeError(dtInp, '⛔ Дублирующееся время — выберите другое');
+            dupError = true;
+        }
+        seenDates[dtInp.value] = true;
+    });
+    if (dupError) {
+        alert('У некоторых записей одинаковое время. Исправьте конфликты и попробуйте снова.');
+        return false;
+    }
+    // Проверяем что у всех слотов выбрана услуга и дата
+    let incomplete = false;
+    slots.forEach((s, idx) => {
+        const svcSel = s.querySelector('select[name="serviceId"]');
+        const dtInp  = s.querySelector('input[type="datetime-local"]');
+        if (!svcSel || !svcSel.value) { alert(`Запись #${idx+1}: выберите услугу`); incomplete = true; }
+        else if (!dtInp || !dtInp.value) { alert(`Запись #${idx+1}: выберите дату и время`); incomplete = true; }
+    });
+    return !incomplete;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ПЛАТЁЖНАЯ СИСТЕМА — реалистичная валидация карты
+// ════════════════════════════════════════════════════════════════
+
+// ── Тестовые карты ────────────────────────────────────────────────
+const CARD_SCENARIOS = {
+    '4242424242424242': { ok: true },
+    '5500000000000004': { ok: true },
+    '4000000000000002': { ok: false, code: 'declined',
+        msg: 'Карта отклонена банком. Обратитесь в ваш банк или используйте другую карту.' },
+    '4000000000000069': { ok: false, code: 'expired',
+        msg: 'Срок действия карты истёк. Пожалуйста, используйте другую карту.' },
+    '4000000000000127': { ok: false, code: 'cvv',
+        msg: 'Неверный CVV-код. Проверьте трёхзначный код на обороте карты.' },
+};
+
+// ── Определение типа карты ────────────────────────────────────────
+function detectCardType(num) {
+    const n = num.replace(/\s/g, '');
+    if (/^4/.test(n))              return 'visa';
+    if (/^5[1-5]/.test(n))        return 'mastercard';
+    if (/^3[47]/.test(n))         return 'amex';
+    if (/^6(?:011|5)/.test(n))    return 'discover';
+    return 'unknown';
+}
+
+const CARD_TYPE_META = {
+    visa:       { label: 'VISA',       grad: 'linear-gradient(135deg,#0f2fa8,#1976d2)' },
+    mastercard: { label: 'MASTERCARD', grad: 'linear-gradient(135deg,#b71c1c,#e53935)' },
+    amex:       { label: 'AMEX',       grad: 'linear-gradient(135deg,#00695c,#26a69a)' },
+    discover:   { label: 'DISCOVER',   grad: 'linear-gradient(135deg,#e65100,#ff9800)' },
+    unknown:    { label: '',           grad: 'linear-gradient(135deg,#1a1a2e,#2d1b69)' },
+};
+
+// ── Алгоритм Луна ─────────────────────────────────────────────────
+function luhnCheck(num) {
+    const digits = num.replace(/\D/g, '').split('').reverse();
+    let sum = 0;
+    digits.forEach((d, i) => {
+        let n = parseInt(d);
+        if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+        sum += n;
+    });
+    return sum % 10 === 0;
+}
+
+// ── Проверка срока действия ───────────────────────────────────────
+function isExpired(expiry) {
+    const parts = expiry.split('/');
+    if (parts.length !== 2) return false;
+    const mm = parseInt(parts[0]), yy = parseInt(parts[1]);
+    if (isNaN(mm) || isNaN(yy) || mm < 1 || mm > 12) return false;
+    const now = new Date();
+    const cardYear  = 2000 + yy;
+    const cardMonth = mm;
+    return cardYear < now.getFullYear() ||
+           (cardYear === now.getFullYear() && cardMonth < now.getMonth() + 1);
+}
+
+// ── Заполнить тестовую карту одним кликом ─────────────────────────
+function fillTestCard(raw) {
+    const formatted = raw.replace(/(.{4})/g, '$1 ').trim();
+    const inp = document.getElementById('cardNumber');
+    inp.value = formatted;
+    fmtCardNum(inp);
+    // Автозаполняем имя и срок
+    const nameInp = document.getElementById('cardName');
+    if (!nameInp.value) { nameInp.value = 'TEST CARD'; onCardNameInput(nameInp); }
+    const expInp = document.getElementById('cardExpiry');
+    if (!expInp.value) {
+        const now = new Date();
+        const mm  = String(now.getMonth() + 2).padStart(2,'0');
+        const yy  = String(now.getFullYear() + 2).slice(-2);
+        expInp.value = mm + '/' + yy;
+        fmtExpiry(expInp);
+    }
+    const cvvInp = document.getElementById('cardCvv');
+    if (!cvvInp.value) cvvInp.value = '123';
+}
+
+// ── Оверлей обработки ─────────────────────────────────────────────
+function showProcOverlay()  {
+    const ov = document.getElementById('payProcOverlay');
+    ov.style.display = 'flex';
+    document.getElementById('payProcSpinner').style.display = 'block';
+    document.getElementById('payProcResult').style.display  = 'none';
+}
+function hideProcOverlay()  { document.getElementById('payProcOverlay').style.display = 'none'; }
+
+function showProcResult(ok, msg) {
+    document.getElementById('payProcSpinner').style.display = 'none';
+    const r = document.getElementById('payProcResult');
+    r.style.display = 'block';
+    if (ok) {
+        r.innerHTML = `
+          <div style="width:70px;height:70px;background:#dcfce7;border-radius:50%;
+                      display:flex;align-items:center;justify-content:center;
+                      margin:0 auto 18px;font-size:2rem;">✅</div>
+          <div style="font-weight:700;font-size:1.1rem;color:#15803d;margin-bottom:8px;">Платёж принят!</div>
+          <div style="font-size:.85rem;color:#555;">Создаём запись...</div>`;
+    } else {
+        r.innerHTML = `
+          <div style="width:70px;height:70px;background:#fee2e2;border-radius:50%;
+                      display:flex;align-items:center;justify-content:center;
+                      margin:0 auto 18px;font-size:2rem;">❌</div>
+          <div style="font-weight:700;font-size:1rem;color:#dc2626;margin-bottom:10px;">Ошибка оплаты</div>
+          <div style="font-size:.85rem;color:#555;margin-bottom:20px;line-height:1.5;">${msg}</div>
+          <button type="button" onclick="hideProcOverlay()"
+                  style="background:#7c3aed;color:white;border:none;border-radius:10px;
+                         padding:10px 28px;font-weight:700;cursor:pointer;font-size:.9rem;">
+              Попробовать снова
+          </button>`;
+    }
+}
+
+// ── Способ оплаты ────────────────────────────────────────────────
+function selectPayMethod(method) {
+    document.getElementById('paymentMethodField').value = method;
+    document.getElementById('btnPayCard').classList.toggle('pay-mth-active', method === 'card');
+    document.getElementById('btnPayCash').classList.toggle('pay-mth-active', method === 'cash');
+    document.getElementById('cardPanel').style.display = method === 'card' ? 'block' : 'none';
+    document.getElementById('cashPanel').style.display = method === 'cash' ? 'block' : 'none';
+}
+
+// ── Форматирование карточных полей ────────────────────────────────
+function fmtCardNum(inp) {
+    let v = inp.value.replace(/\D/g, '').substring(0, 16);
+    inp.value = v.replace(/(.{4})/g, '$1 ').trim();
+    const disp = v.padEnd(16, '•').replace(/(.{4})/g, '$1 ').trim();
+    document.getElementById('dispCardNum').textContent = disp;
+
+    // Тип карты → обновляем градиент и лейбл
+    const type = detectCardType(v);
+    const meta = CARD_TYPE_META[type];
+    document.getElementById('cardPreviewBox').style.background = meta.grad;
+    document.getElementById('cardTypeBadge').textContent = meta.label;
+}
+
+function onCardNameInput(inp) {
+    inp.value = inp.value.toUpperCase();
+    document.getElementById('dispCardName').textContent = inp.value || 'ИМЯ ДЕРЖАТЕЛЯ';
+}
+
+function fmtExpiry(inp) {
+    let v = inp.value.replace(/\D/g, '');
+    if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2, 4);
+    inp.value = v;
+    const expEl = document.getElementById('dispCardExp');
+    expEl.textContent = v || 'ММ/ГГ';
+    // Подсветить красным если просрочена
+    if (v.length === 5 && isExpired(v)) {
+        expEl.style.color = '#ff6b6b';
+        inp.style.borderColor = '#dc2626';
+    } else {
+        expEl.style.color = '';
+        inp.style.borderColor = '';
+    }
+}
+
+function showCardError(msg) {
+    const el = document.getElementById('cardError');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => { el.style.display = 'none'; }, 6000);
+}
+
+// ── Быстрые % кнопки ─────────────────────────────────────────────
+function buildQuickBtns(containerId, inputId, totalCost, updateFn) {
+    const c = document.getElementById(containerId);
+    c.innerHTML = '';
+    [25, 50, 100].forEach(pct => {
+        const val = Math.round(totalCost * pct / 100 / 100) * 100;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = pct + '% (' + val.toLocaleString('ru-RU') + ' сом)';
+        b.style.cssText = 'font-size:.72rem;padding:3px 10px;border-radius:20px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;font-weight:700;cursor:pointer;transition:all .15s;';
+        b.addEventListener('mouseenter', () => { b.style.background = '#c4b5fd'; });
+        b.addEventListener('mouseleave', () => { b.style.background = '#f5f3ff'; });
+        b.addEventListener('click', () => {
+            document.getElementById(inputId).value = val;
+            updateFn(totalCost);
+        });
+        c.appendChild(b);
+    });
+}
+
+// ── Кнопка «Записаться» → открываем модалку ──────────────────────
+document.getElementById('btnOpenPayModal').addEventListener('click', function() {
+    if (!validateForm()) return;
+
+    // Собираем данные из всех слотов
+    const slots = document.querySelectorAll('.slot-card');
+    let totalCost = 0;
+    let summaryHtml = '';
+
+    slots.forEach((s, idx) => {
+        const svcSel  = s.querySelector('select[name="serviceId"]');
+        const dtInp   = s.querySelector('input[type="datetime-local"]');
+        const svcOpt  = svcSel ? svcSel.options[svcSel.selectedIndex] : null;
+        const svcName = svcOpt ? (svcOpt.dataset.name || svcOpt.textContent.split(' — ')[0]) : '—';
+        const price   = svcOpt ? (parseFloat(svcOpt.dataset.price) || 0) : 0;
+        totalCost += price;
+
+        let dateStr = '—';
+        if (dtInp && dtInp.value) {
+            const d = new Date(dtInp.value);
+            const MONTHS = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+            dateStr = d.getDate() + ' ' + MONTHS[d.getMonth()] + ', '
+                    + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+        }
+
+        summaryHtml += `
+          <div class="d-flex justify-content-between align-items-start ${idx > 0 ? 'mt-2 pt-2' : ''}"
+               style="${idx > 0 ? 'border-top:1px solid #eee;' : ''}">
+            <div>
+              <div style="font-weight:700;font-size:.88rem;">${svcName}</div>
+              <div style="font-size:.75rem;color:#999;"><i class="fas fa-calendar me-1"></i>${dateStr}</div>
+            </div>
+            <div style="font-weight:800;color:#7c3aed;white-space:nowrap;font-size:.9rem;">${price > 0 ? price.toLocaleString('ru-RU') + ' сом' : '—'}</div>
+          </div>`;
+    });
+
+    window._modalTotal = totalCost;
+
+    document.getElementById('payModalSummary').innerHTML = summaryHtml;
+    document.getElementById('payModalTotal').textContent = totalCost.toLocaleString('ru-RU') + ' сом';
+
+    // Инициализируем быстрые % кнопки для карты и наличных
+    buildQuickBtns('quickPrepayBtns', 'prepayInput', totalCost, updateRemainingMsg);
+    buildQuickBtns('quickCashBtns', 'cashPrepayInput', totalCost, updateCashRemainingMsg);
+
+    // Сбрасываем все поля карты и суммы
+    document.getElementById('prepayInput').value = '';
+    document.getElementById('cashPrepayInput').value = '';
+    document.getElementById('remainingMsg').style.display = 'none';
+    document.getElementById('cashRemainingMsg').style.display = 'none';
+    document.getElementById('cardError').style.display = 'none';
+
+    // По умолчанию — карта
+    selectPayMethod('card');
+
+    // Открываем модалку
+    new bootstrap.Modal(document.getElementById('payModal')).show();
+});
+
+// ── Остаток для карты ─────────────────────────────────────────────
+function updateRemainingMsg(totalCost) {
+    const prepay = parseFloat(document.getElementById('prepayInput').value) || 0;
+    const msg    = document.getElementById('remainingMsg');
+    if (prepay <= 0) { msg.style.display = 'none'; return; }
+    msg.style.display = 'block';
+    const rem = totalCost - prepay;
+    if (rem > 0) {
+        msg.innerHTML = `<span style="color:#d97706;font-weight:700;">Остаток к оплате в клинике: ${rem.toLocaleString('ru-RU')} сом</span>`;
+    } else if (rem === 0) {
+        msg.innerHTML = `<span style="color:#15803d;font-weight:700;">✓ Полная оплата — доплат не потребуется</span>`;
+    } else {
+        msg.innerHTML = `<span style="color:#dc2626;font-weight:700;">⚠ Сумма превышает стоимость услуг</span>`;
+        document.getElementById('prepayInput').value = totalCost;
+    }
+}
+
+// ── Остаток для наличных ──────────────────────────────────────────
+function updateCashRemainingMsg(totalCost) {
+    const prepay = parseFloat(document.getElementById('cashPrepayInput').value) || 0;
+    const msg    = document.getElementById('cashRemainingMsg');
+    if (prepay <= 0) { msg.style.display = 'none'; return; }
+    msg.style.display = 'block';
+    const rem = totalCost - prepay;
+    if (rem > 0) {
+        msg.innerHTML = `<span style="color:#d97706;font-weight:700;">Остаток к оплате в клинике: ${rem.toLocaleString('ru-RU')} сом</span>`;
+    } else {
+        msg.innerHTML = `<span style="color:#15803d;font-weight:700;">✓ Полный аванс — оплата покрыта</span>`;
+        document.getElementById('cashPrepayInput').value = Math.min(prepay, totalCost);
+    }
+}
+
+// ── Кнопка «Подтвердить» → валидация + анимация + submit ─────────
+document.getElementById('btnConfirmBook').addEventListener('click', function() {
+    const method = document.getElementById('paymentMethodField').value;
+
+    if (method !== 'card') {
+        // Наличные — просто отправляем
+        document.getElementById('prepaymentTotalField').value = 0;
+        bootstrap.Modal.getInstance(document.getElementById('payModal')).hide();
+        document.getElementById('appointmentForm').submit();
+        return;
+    }
+
+    // ── 1. Базовая валидация форматов ────────────────────────────
+    const cardNum  = document.getElementById('cardNumber').value.replace(/\s/g, '');
+    const cardName = document.getElementById('cardName').value.trim();
+    const expiry   = document.getElementById('cardExpiry').value.trim();
+    const cvv      = document.getElementById('cardCvv').value.trim();
+    const prepay   = parseFloat(document.getElementById('prepayInput').value) || 0;
+
+    const cardType = detectCardType(cardNum);
+    const cvvLen   = cardType === 'amex' ? 4 : 3;
+
+    if (cardNum.length < 16) {
+        showCardError('⚠ Введите корректный номер карты (16 цифр)'); return;
+    }
+    if (!cardName) {
+        showCardError('⚠ Введите имя держателя карты'); return;
+    }
+    if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+        showCardError('⚠ Введите срок действия карты в формате ММ/ГГ'); return;
+    }
+    if (cvv.length < cvvLen) {
+        showCardError(`⚠ Введите CVV/CVC код (${cvvLen} цифры)`); return;
+    }
+    if (prepay <= 0) {
+        showCardError('⚠ Укажите сумму оплаты картой'); return;
+    }
+
+    // ── 2. Алгоритм Луна ─────────────────────────────────────────
+    if (!luhnCheck(cardNum)) {
+        showCardError('⚠ Номер карты недействителен. Проверьте правильность ввода.'); return;
+    }
+
+    // ── 3. Показываем оверлей «Обрабатываем...» ──────────────────
+    document.getElementById('cardError').style.display = 'none';
+    showProcOverlay();
+
+    // ── 4. Имитируем запрос к банку (1.5–2.5 сек) ────────────────
+    const delay = 1500 + Math.random() * 1000;
+    setTimeout(() => {
+        // Проверяем сценарий по номеру карты
+        const scenario = CARD_SCENARIOS[cardNum] || { ok: true };
+        let finalOk   = scenario.ok;
+        let errorMsg  = scenario.msg || '';
+
+        // Переопределяем ошибку для просроченной карты (даже если номер «успешный»)
+        if (finalOk && isExpired(expiry)) {
+            finalOk  = false;
+            errorMsg = 'Срок действия карты истёк. Пожалуйста, используйте другую карту.';
+        }
+
+        // Переопределяем ошибку для невалидного CVV (000 = стандартный тест)
+        if (finalOk && cvv === '000') {
+            finalOk  = false;
+            errorMsg = 'Неверный CVV-код. Проверьте трёхзначный код на обороте карты.';
+        }
+
+        if (finalOk) {
+            // ✅ Успех — показываем 1.2 сек, потом отправляем форму
+            showProcResult(true, '');
+            document.getElementById('prepaymentTotalField').value = prepay;
+            setTimeout(() => {
+                hideProcOverlay();
+                bootstrap.Modal.getInstance(document.getElementById('payModal')).hide();
+                document.getElementById('appointmentForm').submit();
+            }, 1200);
+        } else {
+            // ❌ Ошибка — показываем сообщение, кнопка «Попробовать снова»
+            showProcResult(false, errorMsg);
+        }
+    }, delay);
+});
+
+// ── Авто-добавляем первый слот ────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+    addSlot();
+    @if (!animals.Any())
+    {
+        <text>showNew();</text>
+    }
+});
+</script>
+}

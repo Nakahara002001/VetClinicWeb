@@ -1,0 +1,107 @@
+﻿@model VetClinicWeb.Models.VolunteerTask
+@{
+    ViewData["Title"] = "Создание волонтёрской задачи";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var volunteers = ViewBag.Volunteers as List<VetClinicWeb.Models.User>;
+    var animals = ViewBag.Animals as List<VetClinicWeb.Models.Animal>;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">➕ Создание волонтёрской задачи</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            ⚠️ @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="CreateVolunteerTask" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label">Название задачи *</label>
+                            <input asp-for="Title" class="form-control" required />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TaskType" class="form-label">Тип задачи *</label>
+                                <select asp-for="TaskType" class="form-select" required>
+                                    <option value="">-- Выберите --</option>
+                                    <option value="Лечение">Лечение</option>
+                                    <option value="Поиск передержки">Поиск передержки</option>
+                                    <option value="Транспортировка">Транспортировка</option>
+                                    <option value="Сбор средств">Сбор средств</option>
+                                    <option value="Спасение животного">Спасение животного</option>
+                                    <option value="Помощь">Помощь</option>
+                                </select>
+                                <span asp-validation-for="TaskType" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Urgency" class="form-label">Срочность</label>
+                                <select asp-for="Urgency" class="form-select">
+                                    <option value="Низкая">Низкая</option>
+                                    <option value="Средняя">Средняя</option>
+                                    <option value="Высокая">Высокая</option>
+                                    <option value="Критическая">Критическая</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Описание *</label>
+                            <textarea asp-for="Description" class="form-control" rows="4" required></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <!-- Блок с выбором животного и кнопками -->
+                        <div class="row align-items-end">
+                            <div class="col-md-8 mb-3">
+                                <label asp-for="AnimalId" class="form-label">Связанное животное</label>
+                                <select asp-for="AnimalId" class="form-select" id="AnimalSelect">
+                                    <option value="">-- Не выбрано --</option>
+                                    @if (animals != null)
+                                    {
+                                        foreach (var animal in animals)
+                                        {
+                                            <option value="@animal.Id">@animal.Name (@animal.Species)</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <a href="@Url.Action("CreateAnimal", "Admin", new { returnUrl = Context.Request.Path })" class="btn btn-primary w-100" target="_blank">
+                                    ➕ Добавить
+                                </a>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <button type="button" class="btn btn-secondary w-100" onclick="window.location.reload();">
+                                    🔄 Обновить
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("VolunteerTasks")" class="btn btn-secondary">← Отмена</a>
+                            <button type="submit" class="btn btn-success">✅ Создать</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Панель администратора — Превью нового дизайна</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --sb:260px;
+  --bg:#060d1a;
+  --bg2:#0b1526;
+  --bg3:#0f1d35;
+  --card:rgba(255,255,255,.035);
+  --border:rgba(255,255,255,.07);
+  --txt:#e2e8f0;
+  --muted:#64748b;
+  --p1:#7c3aed;
+  --p2:#a855f7;
+  --pink:#ec4899;
+  --cyan:#06b6d4;
+  --green:#10b981;
+  --amber:#f59e0b;
+  --red:#f43f5e;
+  --r:16px;
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  display:flex;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ════════ NOISE OVERLAY ════════ */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;
+}
+
+/* ════════ ANIMATED BG BLOBS ════════ */
+.blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.blob{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:.12;
+  animation:float 20s infinite ease-in-out;
+}
+.blob1{width:600px;height:600px;background:var(--p1);top:-200px;left:-100px;animation-delay:0s}
+.blob2{width:500px;height:500px;background:var(--cyan);bottom:-150px;right:-100px;animation-delay:-7s}
+.blob3{width:400px;height:400px;background:var(--pink);top:40%;left:40%;animation-delay:-14s}
+
+@keyframes float{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(30px,-30px) scale(1.05)}
+  66%{transform:translate(-20px,20px) scale(.97)}
+}
+
+/* ════════ SIDEBAR ════════ */
+.sidebar{
+  width:var(--sb);min-width:var(--sb);
+  background:linear-gradient(180deg,rgba(124,58,237,.08) 0%,rgba(6,13,26,.95) 100%);
+  backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:100;
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+
+.sb-logo{
+  padding:28px 22px 22px;
+  border-bottom:1px solid var(--border);
+  text-decoration:none;display:block;
+}
+.sb-logo-icon{
+  width:48px;height:48px;border-radius:14px;
+  background:linear-gradient(135deg,var(--p1),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:12px;
+  box-shadow:0 0 24px rgba(124,58,237,.4);
+}
+.sb-logo-title{font-size:1.05rem;font-weight:800;color:#fff;display:block}
+.sb-logo-sub{font-size:.62rem;color:rgba(255,255,255,.3);letter-spacing:1.2px;text-transform:uppercase;margin-top:3px;display:block}
+
+.sb-user{
+  padding:16px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.sb-av{
+  width:40px;height:40px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--p1),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  font-size:.82rem;font-weight:800;color:#fff;
+  box-shadow:0 0 16px rgba(124,58,237,.35);
+}
+.sb-u-name{font-size:.84rem;font-weight:700;color:#fff}
+.sb-u-role{font-size:.68rem;color:var(--p2);margin-top:2px;display:flex;align-items:center;gap:5px}
+.sb-dot{
+  width:6px;height:6px;border-radius:50%;background:#10b981;
+  animation:pulse-dot 2s infinite;
+}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.4)}50%{opacity:.7;box-shadow:0 0 0 4px rgba(16,185,129,0)}}
+
+.sb-nav{padding:14px 10px;flex:1}
+.sb-section{
+  font-size:.6rem;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:rgba(255,255,255,.2);
+  padding:14px 12px 5px;
+}
+.sb-item{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 13px;border-radius:10px;
+  color:rgba(255,255,255,.45);font-size:.84rem;font-weight:500;
+  text-decoration:none;margin-bottom:2px;
+  transition:all .18s;position:relative;cursor:pointer;
+}
+.sb-item:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.85)}
+.sb-item.active{
+  background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(168,85,247,.1));
+  color:#fff;
+  border:1px solid rgba(124,58,237,.25);
+}
+.sb-item.active::before{
+  content:'';position:absolute;left:0;top:18%;bottom:18%;
+  width:3px;border-radius:2px;
+  background:linear-gradient(var(--p2),var(--pink));
+}
+.sb-item i{width:17px;text-align:center;font-size:.88rem;flex-shrink:0}
+.sb-badge{
+  margin-left:auto;background:var(--red);color:#fff;
+  font-size:.58rem;font-weight:800;padding:2px 6px;border-radius:20px;
+}
+.sb-badge.amber{background:var(--amber);color:#000}
+
+.sb-item.danger{color:var(--red) !important}
+.sb-item.danger:hover{background:rgba(244,63,94,.1)}
+
+.sb-footer{padding:14px 10px;border-top:1px solid var(--border)}
+.sb-ver{font-size:.6rem;color:rgba(255,255,255,.14);text-align:center;margin-top:8px;padding:0 12px}
+
+/* ════════ MAIN ════════ */
+.main{
+  margin-left:var(--sb);flex:1;min-height:100vh;
+  display:flex;flex-direction:column;position:relative;z-index:1;
+}
+
+/* ════════ TOPBAR ════════ */
+.topbar{
+  background:rgba(11,21,38,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  height:64px;padding:0 28px;
+  display:flex;align-items:center;gap:14px;
+  position:sticky;top:0;z-index:50;
+}
+.tb-breadcrumb{
+  flex:1;font-size:.82rem;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.tb-breadcrumb strong{color:var(--txt)}
+.tb-search{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);border-radius:10px;
+  padding:7px 14px;font-size:.82rem;color:var(--muted);
+  cursor:pointer;transition:all .18s;
+}
+.tb-search:hover{border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.05)}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-btn{
+  width:36px;height:36px;border-radius:9px;
+  border:1px solid var(--border);background:rgba(255,255,255,.04);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);cursor:pointer;position:relative;
+  transition:all .18s;font-size:.88rem;
+}
+.tb-btn:hover{border-color:rgba(124,58,237,.4);color:var(--p2)}
+.tb-ntf{
+  position:absolute;top:3px;right:3px;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--red);color:#fff;
+  font-size:.5rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+}
+.tb-av2{
+  width:36px;height:36px;border-radius:9px;
+  background:linear-gradient(135deg,var(--p1),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  font-size:.78rem;font-weight:800;color:#fff;cursor:pointer;
+  box-shadow:0 0 12px rgba(124,58,237,.3);
+}
+
+/* ════════ CONTENT ════════ */
+.content{padding:28px 28px 40px}
+
+/* ════════ PAGE HEADER ════════ */
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.ph-title{font-size:1.45rem;font-weight:900;color:#fff;letter-spacing:-.3px}
+.ph-subtitle{font-size:.8rem;color:var(--muted);margin-top:4px}
+.ph-actions{display:flex;gap:10px}
+.btn-grad{
+  padding:9px 18px;border-radius:10px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--p1),var(--pink));
+  color:#fff;font-size:.8rem;font-weight:700;
+  display:flex;align-items:center;gap:7px;
+  box-shadow:0 4px 18px rgba(124,58,237,.35);
+  transition:all .2s;font-family:inherit;
+}
+.btn-grad:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,58,237,.5)}
+.btn-outline{
+  padding:9px 18px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--border);background:rgba(255,255,255,.04);
+  color:var(--txt);font-size:.8rem;font-weight:600;
+  display:flex;align-items:center;gap:7px;transition:all .18s;
+  font-family:inherit;
+}
+.btn-outline:hover{border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.06)}
+
+/* ════════ STAT CARDS ════════ */
+.stats-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px;
+}
+.stat{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);padding:22px 20px 18px;
+  position:relative;overflow:hidden;cursor:pointer;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+  animation:fadeUp .5s ease both;
+}
+.stat:hover{
+  transform:translateY(-5px);
+  border-color:rgba(124,58,237,.3);
+  box-shadow:0 8px 32px rgba(0,0,0,.3);
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.stat:nth-child(1){animation-delay:.05s}
+.stat:nth-child(2){animation-delay:.10s}
+.stat:nth-child(3){animation-delay:.15s}
+.stat:nth-child(4){animation-delay:.20s}
+
+.stat-glow{
+  position:absolute;top:-40px;right:-40px;
+  width:110px;height:110px;border-radius:50%;opacity:.12;
+  pointer-events:none;filter:blur(20px);
+}
+.stat-icon{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;margin-bottom:16px;
+}
+.stat-val{
+  font-size:2.4rem;font-weight:900;color:#fff;line-height:1;
+  letter-spacing:-1px;
+}
+.stat-label{font-size:.75rem;color:var(--muted);margin-top:7px;font-weight:500}
+.stat-sub{
+  font-size:.7rem;color:var(--muted);margin-top:6px;
+  display:flex;align-items:center;gap:5px;
+}
+.stat-trend{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:20px;
+}
+.trend-up{background:rgba(16,185,129,.15);color:#10b981}
+.trend-dn{background:rgba(244,63,94,.15);color:#f43f5e}
+
+/* Color themes */
+.c-purple .stat-glow{background:var(--p1)} .c-purple .stat-icon{background:rgba(124,58,237,.18);color:var(--p2)}
+.c-pink   .stat-glow{background:var(--pink)}.c-pink   .stat-icon{background:rgba(236,72,153,.15);color:var(--pink)}
+.c-cyan   .stat-glow{background:var(--cyan)}.c-cyan   .stat-icon{background:rgba(6,182,212,.12);color:var(--cyan)}
+.c-green  .stat-glow{background:var(--green)}.c-green .stat-icon{background:rgba(16,185,129,.12);color:var(--green)}
+.c-amber  .stat-glow{background:var(--amber)}.c-amber .stat-icon{background:rgba(245,158,11,.12);color:var(--amber)}
+
+/* ════════ SECTION HEADER ════════ */
+.sec-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.sec-title{font-size:.92rem;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.sec-title i{font-size:.88rem}
+.sec-link{
+  font-size:.74rem;font-weight:600;color:var(--p2);
+  text-decoration:none;background:rgba(168,85,247,.1);
+  padding:5px 12px;border-radius:8px;border:1px solid rgba(168,85,247,.2);
+  transition:all .18s;
+}
+.sec-link:hover{background:rgba(168,85,247,.2);color:#fff}
+
+/* ════════ CARDS ════════ */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  animation:fadeUp .5s ease both;
+}
+.card-head{
+  padding:18px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-body{padding:4px 0}
+
+/* ════════ GRID LAYOUTS ════════ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.grid3{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:24px}
+
+/* ════════ CHART CONTAINER ════════ */
+.chart-wrap{padding:18px 22px 22px;height:260px;position:relative}
+
+/* ════════ TABLE ════════ */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  padding:11px 18px;font-size:.72rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.06em;
+  border-bottom:1px solid var(--border);text-align:left;
+  white-space:nowrap;
+}
+tbody td{
+  padding:13px 18px;font-size:.83rem;border-bottom:1px solid rgba(255,255,255,.04);
+  color:var(--txt);
+}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .15s;cursor:pointer}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+
+.status-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:.68rem;font-weight:700;padding:4px 10px;border-radius:20px;
+}
+.s-wait{background:rgba(245,158,11,.15);color:var(--amber)}
+.s-prog{background:rgba(6,182,212,.12);color:var(--cyan)}
+.s-done{background:rgba(16,185,129,.12);color:var(--green)}
+.s-canc{background:rgba(244,63,94,.12);color:var(--red)}
+
+.td-animal{display:flex;align-items:center;gap:10px}
+.td-av{
+  width:30px;height:30px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(236,72,153,.3));
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;
+}
+.td-cost{font-weight:700;color:#fff}
+
+/* ════════ QUICK CARDS ════════ */
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 18px}
+.qcard{
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:12px;padding:14px 16px;cursor:pointer;
+  transition:all .18s;text-decoration:none;display:block;
+}
+.qcard:hover{background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.25);transform:translateY(-2px)}
+.qcard-icon{
+  width:34px;height:34px;border-radius:9px;margin-bottom:10px;
+  display:flex;align-items:center;justify-content:center;font-size:.85rem;
+}
+.qcard-name{font-size:.8rem;font-weight:700;color:#fff;margin-bottom:3px}
+.qcard-val{font-size:.7rem;color:var(--muted)}
+
+/* ════════ PROGRESS BAR ════════ */
+.prog-list{padding:14px 20px 20px;display:flex;flex-direction:column;gap:16px}
+.prog-item{}
+.prog-meta{display:flex;justify-content:space-between;margin-bottom:7px}
+.prog-name{font-size:.8rem;font-weight:600;color:var(--txt)}
+.prog-pct{font-size:.75rem;color:var(--muted)}
+.prog-bar{
+  height:6px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;
+}
+.prog-fill{
+  height:100%;border-radius:10px;
+  background:linear-gradient(90deg,var(--p1),var(--pink));
+  transition:width 1.2s cubic-bezier(.22,1,.36,1);
+}
+
+/* ════════ ACTIVITY FEED ════════ */
+.feed{padding:12px 18px 18px;display:flex;flex-direction:column;gap:2px}
+.feed-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:10px 8px;border-radius:8px;transition:background .15s;cursor:pointer;
+}
+.feed-item:hover{background:rgba(255,255,255,.03)}
+.feed-dot-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:0;
+  padding-top:5px;
+}
+.feed-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.feed-line{width:1px;height:28px;background:var(--border);margin-top:4px}
+.feed-item:last-child .feed-line{display:none}
+.feed-text{font-size:.8rem;color:var(--txt);line-height:1.4;flex:1;min-width:0}
+.feed-text strong{color:#fff;font-weight:600}
+.feed-time{font-size:.68rem;color:var(--muted);white-space:nowrap;padding-top:2px}
+
+/* ════════ INVENTORY ALERT ════════ */
+.alert-list{padding:12px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.alert-item{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(244,63,94,.06);border:1px solid rgba(244,63,94,.15);
+  border-radius:10px;padding:11px 14px;
+}
+.alert-item.warn{background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.15)}
+.alert-ico{font-size:.9rem;flex-shrink:0}
+.alert-ico.red{color:var(--red)} .alert-ico.amber{color:var(--amber)}
+.alert-name{font-size:.8rem;font-weight:600;color:#fff;flex:1}
+.alert-badge{
+  font-size:.65rem;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;
+}
+.badge-red{background:rgba(244,63,94,.2);color:var(--red)}
+.badge-amber{background:rgba(245,158,11,.15);color:var(--amber)}
+
+/* ════════ RESPONSIVE ════════ */
+@media(max-width:1200px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}.main{margin-left:0}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .quick-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- bg -->
+<div class="blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<aside class="sidebar">
+  <a href="#" class="sb-logo">
+    <div class="sb-logo-icon">🐾</div>
+    <span class="sb-logo-title">Империя животных</span>
+    <span class="sb-logo-sub">Панель администратора</span>
+  </a>
+
+  <div class="sb-user">
+    <div class="sb-av">АД</div>
+    <div>
+      <div class="sb-u-name">Администратор</div>
+      <div class="sb-u-role"><span class="sb-dot"></span> Суперпользователь</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section">Главное</div>
+    <a href="#" class="sb-item active"><i class="fas fa-chart-pie"></i> Панель управления</a>
+    <a href="#" class="sb-item"><i class="fas fa-chart-line"></i> Аналитика <span class="sb-badge">NEW</span></a>
+
+    <div class="sb-section">Клиника</div>
+    <a href="#" class="sb-item"><i class="fas fa-users"></i> Пользователи</a>
+    <a href="#" class="sb-item"><i class="fas fa-paw"></i> Животные</a>
+    <a href="#" class="sb-item"><i class="fas fa-calendar-check"></i> Приёмы <span class="sb-badge amber">5</span></a>
+    <a href="#" class="sb-item"><i class="fas fa-stethoscope"></i> Услуги</a>
+
+    <div class="sb-section">Ресурсы</div>
+    <a href="#" class="sb-item"><i class="fas fa-boxes"></i> Склад <span class="sb-badge">!</span></a>
+    <a href="#" class="sb-item"><i class="fas fa-hands-helping"></i> Волонтёры</a>
+    <a href="#" class="sb-item"><i class="fas fa-file-invoice"></i> Финансы</a>
+
+    <div class="sb-section">Система</div>
+    <a href="#" class="sb-item"><i class="fas fa-cog"></i> Настройки</a>
+    <a href="#" class="sb-item danger"><i class="fas fa-right-from-bracket"></i> Выйти</a>
+  </nav>
+
+  <div class="sb-ver">Империя животных · v3.0 Preview</div>
+</aside>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="tb-breadcrumb">
+      <i class="fas fa-home" style="color:var(--muted);font-size:.75rem"></i>
+      <span style="color:var(--border)">/</span>
+      <strong>Панель управления</strong>
+    </div>
+    <div class="tb-search">
+      <i class="fas fa-search" style="font-size:.78rem"></i>
+      Поиск по системе...
+      <span style="margin-left:8px;font-size:.68rem;background:rgba(255,255,255,.07);padding:2px 7px;border-radius:5px;color:var(--muted)">⌘K</span>
+    </div>
+    <div class="tb-right">
+      <div class="tb-btn">
+        <i class="fas fa-bell"></i>
+        <span class="tb-ntf">3</span>
+      </div>
+      <div class="tb-btn"><i class="fas fa-moon"></i></div>
+      <div class="tb-av2">АД</div>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- Page header -->
+    <div class="ph">
+      <div>
+        <div class="ph-title">Панель управления 🏥</div>
+        <div class="ph-subtitle">Четверг, 29 мая 2026 · Всё работает нормально</div>
+      </div>
+      <div class="ph-actions">
+        <button class="btn-outline"><i class="fas fa-download"></i> Экспорт</button>
+        <button class="btn-grad"><i class="fas fa-plus"></i> Новый приём</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat c-purple">
+        <div class="stat-glow"></div>
+        <div class="stat-icon"><i class="fas fa-users"></i></div>
+        <div class="stat-val" data-target="24">0</div>
+        <div class="stat-label">Пользователей всего</div>
+        <div class="stat-sub">
+          <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i>+3</span>
+          <span>врачей: 8 · волонтёров: 12</span>
+        </div>
+      </div>
+
+      <div class="stat c-cyan">
+        <div class="stat-glow"></div>
+        <div class="stat-icon"><i class="fas fa-paw"></i></div>
+        <div class="stat-val" data-target="148">0</div>
+        <div class="stat-label">Животных в базе</div>
+        <div class="stat-sub">
+          <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i>+7</span>
+          <span>за этот месяц</span>
+        </div>
+      </div>
+
+      <div class="stat c-green">
+        <div class="stat-glow"></div>
+        <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+        <div class="stat-val" data-target="7">0</div>
+        <div class="stat-label">Приёмов сегодня</div>
+        <div class="stat-sub">
+          <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i>+2</span>
+          <span>всего: 423</span>
+        </div>
+      </div>
+
+      <div class="stat c-amber">
+        <div class="stat-glow"></div>
+        <div class="stat-icon"><i class="fas fa-wallet"></i></div>
+        <div class="stat-val" data-target="86">0</div>
+        <div class="stat-label">Выручка сегодня (тыс. сом)</div>
+        <div class="stat-sub">
+          <span class="stat-trend trend-dn"><i class="fas fa-arrow-down"></i>-5%</span>
+          <span>к вчерашнему дню</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 1 -->
+    <div class="grid2">
+      <div class="card" style="animation-delay:.22s">
+        <div class="card-head">
+          <div class="sec-title"><i class="fas fa-chart-line" style="color:var(--p2)"></i> Динамика приёмов</div>
+          <a href="#" class="sec-link">Подробнее →</a>
+        </div>
+        <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+      </div>
+
+      <div class="card" style="animation-delay:.27s">
+        <div class="card-head">
+          <div class="sec-title"><i class="fas fa-star" style="color:var(--amber)"></i> Популярные услуги</div>
+          <a href="#" class="sec-link">Все →</a>
+        </div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ROW: TABLE + RIGHT PANEL -->
+    <div class="grid3">
+      <div class="card" style="animation-delay:.3s">
+        <div class="card-head">
+          <div class="sec-title"><i class="fas fa-list" style="color:var(--cyan)"></i> Последние записи</div>
+          <a href="#" class="sec-link">Все записи →</a>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Животное</th>
+                <th>Владелец</th>
+                <th>Врач</th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Сумма</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐱</div><span>Сахарок</span></div></td>
+                <td>Эмирова А.</td><td>Токтогулов Э.</td><td>28.05</td>
+                <td><span class="status-badge s-wait"><i class="fas fa-clock" style="font-size:.6rem"></i>Ожидание</span></td>
+                <td class="td-cost">1 200</td>
+              </tr>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐶</div><span>Барсик</span></div></td>
+                <td>Иванова М.</td><td>Сатыбалды К.</td><td>28.05</td>
+                <td><span class="status-badge s-done"><i class="fas fa-check" style="font-size:.6rem"></i>Завершён</span></td>
+                <td class="td-cost">3 500</td>
+              </tr>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐰</div><span>Снежок</span></div></td>
+                <td>Асанова Д.</td><td>Токтогулов Э.</td><td>27.05</td>
+                <td><span class="status-badge s-prog"><i class="fas fa-spinner" style="font-size:.6rem"></i>В процессе</span></td>
+                <td class="td-cost">2 800</td>
+              </tr>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐱</div><span>Мурка</span></div></td>
+                <td>Бекова Г.</td><td>Сатыбалды К.</td><td>27.05</td>
+                <td><span class="status-badge s-done"><i class="fas fa-check" style="font-size:.6rem"></i>Завершён</span></td>
+                <td class="td-cost">900</td>
+              </tr>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐶</div><span>Рекс</span></div></td>
+                <td>Омаров Б.</td><td>Токтогулов Э.</td><td>26.05</td>
+                <td><span class="status-badge s-canc"><i class="fas fa-times" style="font-size:.6rem"></i>Отменён</span></td>
+                <td class="td-cost">—</td>
+              </tr>
+              <tr>
+                <td><div class="td-animal"><div class="td-av">🐱</div><span>Рыжик</span></div></td>
+                <td>Жунусова С.</td><td>Сатыбалды К.</td><td>26.05</td>
+                <td><span class="status-badge s-done"><i class="fas fa-check" style="font-size:.6rem"></i>Завершён</span></td>
+                <td class="td-cost">4 200</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Quick actions -->
+        <div class="card" style="animation-delay:.33s">
+          <div class="card-head">
+            <div class="sec-title"><i class="fas fa-bolt" style="color:var(--amber)"></i> Быстрые действия</div>
+          </div>
+          <div class="quick-grid">
+            <a href="#" class="qcard">
+              <div class="qcard-icon" style="background:rgba(124,58,237,.15);color:var(--p2)"><i class="fas fa-user-plus"></i></div>
+              <div class="qcard-name">Добавить врача</div>
+              <div class="qcard-val">Пользователи</div>
+            </a>
+            <a href="#" class="qcard">
+              <div class="qcard-icon" style="background:rgba(16,185,129,.12);color:var(--green)"><i class="fas fa-calendar-plus"></i></div>
+              <div class="qcard-name">Новый приём</div>
+              <div class="qcard-val">Записи</div>
+            </a>
+            <a href="#" class="qcard">
+              <div class="qcard-icon" style="background:rgba(6,182,212,.1);color:var(--cyan)"><i class="fas fa-paw"></i></div>
+              <div class="qcard-name">Добавить питомца</div>
+              <div class="qcard-val">Животные</div>
+            </a>
+            <a href="#" class="qcard">
+              <div class="qcard-icon" style="background:rgba(245,158,11,.1);color:var(--amber)"><i class="fas fa-file-invoice"></i></div>
+              <div class="qcard-name">Отчёт</div>
+              <div class="qcard-val">Финансы</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Склад-предупреждения -->
+        <div class="card" style="animation-delay:.36s">
+          <div class="card-head">
+            <div class="sec-title"><i class="fas fa-triangle-exclamation" style="color:var(--red)"></i> Предупреждения</div>
+            <a href="#" class="sec-link">Склад →</a>
+          </div>
+          <div class="alert-list">
+            <div class="alert-item">
+              <i class="fas fa-circle-exclamation alert-ico red"></i>
+              <div class="alert-name">Новокаин 2%</div>
+              <span class="alert-badge badge-red">Мало: 3 шт</span>
+            </div>
+            <div class="alert-item warn">
+              <i class="fas fa-clock alert-ico amber"></i>
+              <div class="alert-name">Кетопрофен</div>
+              <span class="alert-badge badge-amber">Истекает: 12 дн</span>
+            </div>
+            <div class="alert-item warn">
+              <i class="fas fa-clock alert-ico amber"></i>
+              <div class="alert-name">Физ. раствор 0.9%</div>
+              <span class="alert-badge badge-amber">Мало: 7 шт</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW: Workload + Activity -->
+    <div class="grid2">
+
+      <!-- Загруженность врачей -->
+      <div class="card" style="animation-delay:.38s">
+        <div class="card-head">
+          <div class="sec-title"><i class="fas fa-user-doctor" style="color:var(--green)"></i> Загруженность врачей</div>
+          <a href="#" class="sec-link">Отчёт →</a>
+        </div>
+        <div class="prog-list">
+          <div class="prog-item">
+            <div class="prog-meta">
+              <span class="prog-name">Токтогулов Э. Ж.</span>
+              <span class="prog-pct">78%</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:0%" data-w="78"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-meta">
+              <span class="prog-name">Сатыбалды К. А.</span>
+              <span class="prog-pct">62%</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--green))" data-w="62"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-meta">
+              <span class="prog-name">Абдыкалыков М. Б.</span>
+              <span class="prog-pct">45%</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:0%;background:linear-gradient(90deg,var(--pink),var(--amber))" data-w="45"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-meta">
+              <span class="prog-name">Кыдыралиева Г. Т.</span>
+              <span class="prog-pct">91%</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:0%;background:linear-gradient(90deg,var(--red),var(--pink))" data-w="91"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity feed -->
+      <div class="card" style="animation-delay:.4s">
+        <div class="card-head">
+          <div class="sec-title"><i class="fas fa-bolt" style="color:var(--p2)"></i> Активность системы</div>
+        </div>
+        <div class="feed">
+          <div class="feed-item">
+            <div class="feed-dot-wrap">
+              <div class="feed-dot" style="background:var(--green)"></div>
+              <div class="feed-line"></div>
+            </div>
+            <div class="feed-text"><strong>Новый приём</strong> — Эмирова А., кошка Сахарок, записана на 15:00</div>
+            <div class="feed-time">2 мин</div>
+          </div>
+          <div class="feed-item">
+            <div class="feed-dot-wrap">
+              <div class="feed-dot" style="background:var(--cyan)"></div>
+              <div class="feed-line"></div>
+            </div>
+            <div class="feed-text"><strong>Волонтёр</strong> принял задачу «Транспортировка кошки»</div>
+            <div class="feed-time">18 мин</div>
+          </div>
+          <div class="feed-item">
+            <div class="feed-dot-wrap">
+              <div class="feed-dot" style="background:var(--amber)"></div>
+              <div class="feed-line"></div>
+            </div>
+            <div class="feed-text"><strong>Склад</strong> — остаток Новокаина ниже минимума</div>
+            <div class="feed-time">45 мин</div>
+          </div>
+          <div class="feed-item">
+            <div class="feed-dot-wrap">
+              <div class="feed-dot" style="background:var(--red)"></div>
+              <div class="feed-line"></div>
+            </div>
+            <div class="feed-text"><strong>Приём отменён</strong> — Омаров Б., пёс Рекс</div>
+            <div class="feed-time">1 ч</div>
+          </div>
+          <div class="feed-item">
+            <div class="feed-dot-wrap">
+              <div class="feed-dot" style="background:var(--p2)"></div>
+              <div class="feed-line"></div>
+            </div>
+            <div class="feed-text"><strong>Новый пользователь</strong> зарегистрирован как клиент</div>
+            <div class="feed-time">2 ч</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+/* ─── Counter animation ─── */
+document.querySelectorAll('.stat-val[data-target]').forEach(el => {
+  const target = +el.dataset.target;
+  if(!target) return;
+  let cur=0;
+  const step=Math.max(1,Math.ceil(target/40));
+  const t=setInterval(()=>{
+    cur=Math.min(cur+step,target);
+    el.textContent=cur;
+    if(cur>=target)clearInterval(t);
+  },22);
+});
+
+/* ─── Progress bars ─── */
+setTimeout(()=>{
+  document.querySelectorAll('.prog-fill[data-w]').forEach(el=>{
+    el.style.width=el.dataset.w+'%';
+  });
+},400);
+
+/* ─── Chart.js defaults ─── */
+Chart.defaults.color='#64748b';
+Chart.defaults.borderColor='rgba(255,255,255,.05)';
+Chart.defaults.font.family="'Inter',sans-serif";
+Chart.defaults.font.size=11;
+
+/* ─── Line chart ─── */
+const lcCtx=document.getElementById('lineChart').getContext('2d');
+const grad1=lcCtx.createLinearGradient(0,0,0,220);
+grad1.addColorStop(0,'rgba(124,58,237,.35)');
+grad1.addColorStop(1,'rgba(124,58,237,0)');
+
+new Chart(lcCtx,{
+  type:'line',
+  data:{
+    labels:['Дек','Янв','Фев','Мар','Апр','Май'],
+    datasets:[{
+      label:'Приёмы',
+      data:[42,58,51,67,73,86],
+      borderColor:'#a855f7',
+      backgroundColor:grad1,
+      tension:.4,fill:true,
+      pointBackgroundColor:'#a855f7',
+      pointRadius:4,pointHoverRadius:6,
+      borderWidth:2.5
+    },{
+      label:'Завершено',
+      data:[38,52,46,60,65,79],
+      borderColor:'#10b981',
+      backgroundColor:'transparent',
+      tension:.4,fill:false,
+      pointBackgroundColor:'#10b981',
+      pointRadius:4,pointHoverRadius:6,
+      borderWidth:2,borderDash:[4,3]
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{
+        labels:{color:'#94a3b8',boxWidth:12,padding:16,font:{size:11}}
+      }
+    },
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#475569'}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#475569'},beginAtZero:true}
+    }
+  }
+});
+
+/* ─── Bar chart ─── */
+const bcCtx=document.getElementById('barChart').getContext('2d');
+const bgrad=bcCtx.createLinearGradient(0,0,0,220);
+bgrad.addColorStop(0,'rgba(6,182,212,.7)');
+bgrad.addColorStop(1,'rgba(6,182,212,.15)');
+
+new Chart(bcCtx,{
+  type:'bar',
+  data:{
+    labels:['Вакцинация','УЗИ','Хирургия','Анализы','Осмотр'],
+    datasets:[{
+      label:'Заказов',
+      data:[87,54,38,72,110],
+      backgroundColor:bgrad,
+      borderColor:'#06b6d4',
+      borderWidth:1.5,
+      borderRadius:6,
+      borderSkipped:false
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#94a3b8',boxWidth:12,padding:16,font:{size:11}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#475569'}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#475569'},beginAtZero:true}
+    }
+  }
+});
+</script>
+</body>
+</html>

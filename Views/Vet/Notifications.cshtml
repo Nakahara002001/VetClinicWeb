@@ -1,0 +1,274 @@
+@{
+    ViewData["Title"] = "Уведомления";
+
+    var overdue  = ViewBag.Overdue      as List<VetClinicWeb.Models.Appointment> ?? new();
+    var upcoming = ViewBag.Upcoming     as List<VetClinicWeb.Models.Appointment> ?? new();
+    var ovVacc   = ViewBag.OverdueVacc  as List<VetClinicWeb.Models.Vaccination> ?? new();
+
+    int total = overdue.Count + ovVacc.Count;
+}
+
+<div class="ntf-header">
+    <div>
+        <h2><i class="fas fa-bell me-2"></i>Уведомления</h2>
+        <p>Требуют вашего внимания</p>
+    </div>
+    @if (total > 0)
+    {
+        <span class="ntf-total-badge">@total требуют внимания</span>
+    }
+    else
+    {
+        <span class="ntf-total-ok"><i class="fas fa-circle-check me-1"></i>Всё в порядке</span>
+    }
+</div>
+
+<!-- ══ БЛОК 1: ПРОСРОЧЕННЫЕ ПРИЁМЫ ══ -->
+<div class="ntf-section">
+    <div class="ntf-section-head ntf-head-red">
+        <div class="ntf-section-icon" style="background:#fee2e2;color:#dc2626;">
+            <i class="fas fa-clock-rotate-left"></i>
+        </div>
+        <div>
+            <div class="ntf-section-title">Просроченные записи</div>
+            <div class="ntf-section-sub">Статус «Ожидание», но дата уже прошла</div>
+        </div>
+        <span class="ntf-cnt" style="background:#fee2e2;color:#dc2626;">@overdue.Count</span>
+    </div>
+
+    @if (!overdue.Any())
+    {
+        <div class="ntf-empty">
+            <i class="fas fa-circle-check" style="color:#22c55e;"></i>
+            <span>Просроченных записей нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="ntf-list">
+            @foreach (var apt in overdue)
+            {
+                var daysAgo = (int)(DateTime.Now - apt.AppointDate).TotalDays;
+                <div class="ntf-item ntf-item-red">
+                    <div class="ntf-item-icon" style="background:#fee2e2;color:#dc2626;">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="ntf-item-info">
+                        <div class="ntf-item-title">
+                            @apt.Client?.FullName
+                            <span class="ntf-item-pet">· @apt.Animal?.Name (@apt.Animal?.Species)</span>
+                        </div>
+                        <div class="ntf-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            &nbsp;·&nbsp;
+                            <i class="fas fa-briefcase-medical me-1"></i>@apt.Service?.Name
+                        </div>
+                    </div>
+                    <div class="ntf-item-right">
+                        <span class="ntf-overdue-lbl">@daysAgo @(daysAgo == 1 ? "день" : daysAgo < 5 ? "дня" : "дней") назад</span>
+                        <a asp-action="AppointmentDetails" asp-route-id="@apt.Id"
+                           class="ntf-open-btn">Открыть</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ БЛОК 2: ПРОСРОЧЕННЫЕ ВАКЦИНЫ ══ -->
+<div class="ntf-section">
+    <div class="ntf-section-head">
+        <div class="ntf-section-icon" style="background:#fff8e1;color:#b45309;">
+            <i class="fas fa-syringe"></i>
+        </div>
+        <div>
+            <div class="ntf-section-title">Просроченная вакцинация</div>
+            <div class="ntf-section-sub">Требуется ревакцинация у ваших пациентов</div>
+        </div>
+        <span class="ntf-cnt" style="background:#fff8e1;color:#b45309;">@ovVacc.Count</span>
+    </div>
+
+    @if (!ovVacc.Any())
+    {
+        <div class="ntf-empty">
+            <i class="fas fa-circle-check" style="color:#22c55e;"></i>
+            <span>Просроченных прививок нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="ntf-list">
+            @foreach (var v in ovVacc)
+            {
+                var overdueDays = (int)(DateTime.Today - v.NextDueDate!.Value).TotalDays;
+                <div class="ntf-item ntf-item-amber">
+                    <div class="ntf-item-icon" style="background:#fff8e1;color:#b45309;">
+                        <i class="fas fa-syringe"></i>
+                    </div>
+                    <div class="ntf-item-info">
+                        <div class="ntf-item-title">
+                            @v.Card?.Animal?.Name
+                            <span class="ntf-item-pet">· @v.Card?.Animal?.Species</span>
+                        </div>
+                        <div class="ntf-item-meta">
+                            <i class="fas fa-user me-1"></i>@v.Card?.Animal?.Owner?.FullName
+                            &nbsp;·&nbsp;
+                            <i class="fas fa-shield-virus me-1"></i>@v.VaccineName
+                            &nbsp;·&nbsp;
+                            Нужна была: <strong>@v.NextDueDate?.ToString("dd.MM.yyyy")</strong>
+                        </div>
+                    </div>
+                    <div class="ntf-item-right">
+                        <span class="ntf-overdue-lbl" style="color:#b45309;">@overdueDays дн. назад</span>
+                        <a asp-action="MedCards" class="ntf-open-btn ntf-btn-amber">
+                            Медкарты
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ БЛОК 3: ПРЕДСТОЯЩИЕ ЗАПИСИ ══ -->
+<div class="ntf-section">
+    <div class="ntf-section-head">
+        <div class="ntf-section-icon" style="background:rgba(29,233,182,.12);color:#0db88a;">
+            <i class="fas fa-calendar-check"></i>
+        </div>
+        <div>
+            <div class="ntf-section-title">Предстоящие записи</div>
+            <div class="ntf-section-sub">Ожидают вашего приёма</div>
+        </div>
+        <span class="ntf-cnt" style="background:rgba(29,233,182,.12);color:#0db88a;">@upcoming.Count</span>
+    </div>
+
+    @if (!upcoming.Any())
+    {
+        <div class="ntf-empty">
+            <i class="fas fa-calendar" style="color:#bbb;"></i>
+            <span>Предстоящих записей нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="ntf-list">
+            @foreach (var apt in upcoming)
+            {
+                var daysLeft = (apt.AppointDate - DateTime.Now).TotalDays;
+                string whenLbl;
+                if (daysLeft < 1)       whenLbl = "Сегодня в " + apt.AppointDate.ToString("HH:mm");
+                else if (daysLeft < 2)  whenLbl = "Завтра в " + apt.AppointDate.ToString("HH:mm");
+                else                    whenLbl = "Через " + (int)daysLeft + " дн.";
+
+                <div class="ntf-item ntf-item-green">
+                    <div class="ntf-item-icon" style="background:#f0fdf4;color:#15803d;">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                    <div class="ntf-item-info">
+                        <div class="ntf-item-title">
+                            @apt.Client?.FullName
+                            <span class="ntf-item-pet">· @apt.Animal?.Name</span>
+                        </div>
+                        <div class="ntf-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            &nbsp;·&nbsp;
+                            <i class="fas fa-briefcase-medical me-1"></i>@apt.Service?.Name
+                        </div>
+                    </div>
+                    <div class="ntf-item-right">
+                        <span class="ntf-soon-lbl">@whenLbl</span>
+                        <a asp-action="AppointmentDetails" asp-route-id="@apt.Id"
+                           class="ntf-open-btn ntf-btn-green">Открыть</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .ntf-header {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:22px;
+    }
+    .ntf-header h2 { font-size:1.35rem; font-weight:800; color:#1a2332; margin:0; }
+    .ntf-header p  { font-size:.83rem; color:#7a8899; margin:4px 0 0; }
+    .ntf-total-badge {
+        background:#fee2e2; color:#dc2626;
+        font-size:.8rem; font-weight:700;
+        padding:6px 16px; border-radius:20px;
+    }
+    .ntf-total-ok {
+        background:#f0fdf4; color:#15803d;
+        font-size:.8rem; font-weight:700;
+        padding:6px 16px; border-radius:20px;
+    }
+
+    /* Секция */
+    .ntf-section {
+        background:#fff; border-radius:16px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        margin-bottom:20px; overflow:hidden;
+    }
+    .ntf-section-head {
+        display:flex; align-items:center; gap:14px;
+        padding:16px 20px; border-bottom:1px solid #e8edf2;
+        background:#fafbfc;
+    }
+    .ntf-section-icon {
+        width:40px; height:40px; border-radius:11px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1rem;
+    }
+    .ntf-section-title { font-size:.92rem; font-weight:800; color:#1a2332; }
+    .ntf-section-sub   { font-size:.74rem; color:#7a8899; margin-top:2px; }
+    .ntf-cnt {
+        margin-left:auto; font-size:.8rem; font-weight:800;
+        padding:4px 12px; border-radius:20px;
+    }
+
+    /* Пустое */
+    .ntf-empty {
+        display:flex; align-items:center; gap:10px;
+        padding:18px 20px; color:#7a8899; font-size:.85rem;
+    }
+    .ntf-empty i { font-size:1.1rem; }
+
+    /* Список */
+    .ntf-list { padding:6px 0; }
+    .ntf-item {
+        display:flex; align-items:center; gap:14px;
+        padding:13px 20px; border-bottom:1px solid #f0f4f8;
+        transition:background .15s;
+    }
+    .ntf-item:last-child { border-bottom:none; }
+    .ntf-item:hover { background:#fafbfc; }
+
+    .ntf-item-icon {
+        width:36px; height:36px; border-radius:10px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:.9rem;
+    }
+    .ntf-item-info { flex:1; min-width:0; }
+    .ntf-item-title {
+        font-size:.87rem; font-weight:700; color:#1a2332;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .ntf-item-pet { font-weight:400; color:#7a8899; font-size:.83rem; }
+    .ntf-item-meta { font-size:.74rem; color:#7a8899; margin-top:3px; }
+
+    .ntf-item-right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
+    .ntf-overdue-lbl { font-size:.72rem; font-weight:700; color:#dc2626; }
+    .ntf-soon-lbl    { font-size:.72rem; font-weight:700; color:#0db88a; }
+
+    .ntf-open-btn {
+        font-size:.72rem; font-weight:700;
+        padding:5px 12px; border-radius:8px; text-decoration:none;
+        background:#1a2332; color:#fff;
+        transition:opacity .15s; white-space:nowrap;
+    }
+    .ntf-open-btn:hover { opacity:.8; color:#fff; }
+    .ntf-btn-amber { background:#f59e0b; }
+    .ntf-btn-green { background:#22c55e; }
+</style>

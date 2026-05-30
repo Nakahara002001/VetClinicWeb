@@ -1,0 +1,241 @@
+@model List<VetClinicWeb.Models.Finance>
+@{
+    ViewData["Title"] = "Финансовый отчёт";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var incomeByCategory  = ViewBag.IncomeByCategory  as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var expenseByCategory = ViewBag.ExpenseByCategory as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+
+    string PayTag(string? desc) {
+        if (desc == null) return "";
+        if (desc.StartsWith("Предоплата:"))     return "prepay";
+        if (desc.StartsWith("Доплата:"))        return "dopay";
+        if (desc.StartsWith("Оплата:"))         return "full";
+        if (desc.StartsWith("Завершён приём:")) return "full";
+        if (desc.StartsWith("Закупка:"))        return "purchase";
+        return "";
+    }
+}
+
+<div class="adm-page-header">
+    <div class="adm-page-title">
+        <div class="adm-page-title-icon"><i class="fas fa-money-bill-trend-up"></i></div>
+        Финансовый отчёт
+    </div>
+    <div class="d-flex gap-2">
+        <form id="pdfFormFinanceReport" asp-action="ExportFinanceReportPdf" method="post" style="display:inline">
+            <input type="hidden" name="startDate" value="@ViewBag.StartDate" />
+            <input type="hidden" name="endDate"   value="@ViewBag.EndDate" />
+            <input type="hidden" name="type"      value="@ViewBag.SelectedType" />
+            @Html.AntiForgeryToken()
+            <button type="button" class="btn-adm-primary"
+                    onclick="openPdfModal('pdfFormFinanceReport','Финансовый отчёт')">
+                <i class="fas fa-file-pdf me-1"></i>Экспорт PDF
+            </button>
+        </form>
+        <a href="@Url.Action("Analytics")" class="btn-back">← Аналитика</a>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Дата с</label>
+                <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Дата по</label>
+                <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Тип операции</label>
+                <select name="type" class="form-select">
+                    <option value="All">Все операции</option>
+                    <option value="income"  selected="@(ViewBag.SelectedType == "income")">Только доходы</option>
+                    <option value="expense" selected="@(ViewBag.SelectedType == "expense")">Только расходы</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search me-1"></i>Показать</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Итоговые карточки -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="adm-stat">
+            <div class="adm-stat-icon green"><i class="fas fa-arrow-trend-up"></i></div>
+            <div>
+                <div class="adm-stat-num" style="color:#15803d;">@ViewBag.TotalIncome?.ToString("N0") <span style="font-size:.9rem;">сом</span></div>
+                <div class="adm-stat-lbl">Всего доходов</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="adm-stat">
+            <div class="adm-stat-icon coral"><i class="fas fa-arrow-trend-down"></i></div>
+            <div>
+                <div class="adm-stat-num" style="color:#dc2626;">@ViewBag.TotalExpense?.ToString("N0") <span style="font-size:.9rem;">сом</span></div>
+                <div class="adm-stat-lbl">Всего расходов</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="adm-stat">
+            <div class="adm-stat-icon @(ViewBag.NetProfit >= 0 ? "purple" : "coral")"><i class="fas fa-chart-line"></i></div>
+            <div>
+                <div class="adm-stat-num" style="color:@(ViewBag.NetProfit >= 0 ? "var(--accent)" : "#dc2626");">@ViewBag.NetProfit?.ToString("N0") <span style="font-size:.9rem;">сом</span></div>
+                <div class="adm-stat-lbl">Чистая прибыль</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Разбивка по типам доходов -->
+@if (incomeByCategory.Any())
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-coins me-2 text-success"></i>Доходы по типам</div>
+                <div class="card-body p-0">
+                    <table class="table mb-0">
+                        <tbody>
+                            @foreach (var cat in incomeByCategory)
+                            {
+                                <tr>
+                                    <td style="font-size:.875rem;">
+                                        @if (cat.Category == "Предоплата")
+                                        { <span style="font-size:.7rem;font-weight:700;color:#7c3aed;background:#f3f0ff;padding:2px 8px;border-radius:20px;">💳 @cat.Category</span> }
+                                        else if (cat.Category == "Доплата (завершение приёма)")
+                                        { <span style="font-size:.7rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:20px;">✅ @cat.Category</span> }
+                                        else if (cat.Category == "Оплата (завершение приёма)" || cat.Category == "Оплата услуг")
+                                        { <span style="font-size:.7rem;font-weight:700;color:#15803d;background:#dcfce7;padding:2px 8px;border-radius:20px;">💰 @cat.Category</span> }
+                                        else
+                                        { <span>@cat.Category</span> }
+                                    </td>
+                                    <td class="text-end fw-bold">@cat.Total.ToString("N0") сом</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @if (expenseByCategory.Any())
+        {
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header"><i class="fas fa-receipt me-2 text-danger"></i>Расходы по типам</div>
+                    <div class="card-body p-0">
+                        <table class="table mb-0">
+                            <tbody>
+                                @foreach (var cat in expenseByCategory)
+                                {
+                                    <tr>
+                                        <td style="font-size:.875rem;">@cat.Category</td>
+                                        <td class="text-end fw-bold text-danger">@cat.Total.ToString("N0") сом</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Легенда цветов -->
+<div class="mb-3 d-flex gap-2 flex-wrap align-items-center">
+    <small class="text-muted">Цветовые обозначения:</small>
+    <span style="font-size:.72rem;background:#f3f0ff;color:#7c3aed;padding:3px 10px;border-radius:20px;font-weight:700;">💳 Предоплата</span>
+    <span style="font-size:.72rem;background:#e0f2fe;color:#0369a1;padding:3px 10px;border-radius:20px;font-weight:700;">✅ Доплата</span>
+    <span style="font-size:.72rem;background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:20px;font-weight:700;">💰 Оплата</span>
+    <span style="font-size:.72rem;background:#fef2f2;color:#dc2626;padding:3px 10px;border-radius:20px;font-weight:700;">📦 Расход</span>
+</div>
+
+<!-- Детальная таблица -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-list me-2"></i>Все операции</span>
+        <span class="badge bg-secondary">@Model.Count записей</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Тип</th>
+                        <th>Описание / Категория</th>
+                        <th class="text-end">Сумма</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var f in Model)
+                        {
+                            var tag = PayTag(f.Description);
+                            string rowBg = tag switch {
+                                "prepay"   => "background:#faf8ff;",
+                                "dopay"    => "background:#f0f9ff;",
+                                "full"     => "background:#f0fdf4;",
+                                "purchase" => "background:#fef2f2;",
+                                _ => ""
+                            };
+                            <tr style="@rowBg">
+                                <td>@f.FinDate.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @if (f.FinType == "income")
+                                    {
+                                        if (tag == "prepay")
+                                        {
+                                            <span style="font-size:.72rem;background:#f3f0ff;color:#7c3aed;padding:2px 8px;border-radius:20px;font-weight:700;">💳 Предоплата</span>
+                                        }
+                                        else if (tag == "dopay")
+                                        {
+                                            <span style="font-size:.72rem;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:20px;font-weight:700;">✅ Доплата</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="font-size:.72rem;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:20px;font-weight:700;">💰 Доход</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="font-size:.72rem;background:#fef2f2;color:#dc2626;padding:2px 8px;border-radius:20px;font-weight:700;">📦 Расход</span>
+                                    }
+                                </td>
+                                <td style="font-size:.875rem;">@(f.Description ?? "—")</td>
+                                <td class="text-end fw-bold" style="color:@(f.FinType == "income" ? "#15803d" : "#dc2626");">
+                                    @(f.FinType == "income" ? "+" : "−")@f.Amount.ToString("N0") сом
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="4" class="text-center py-4 text-muted">Нет данных за выбранный период</td></tr>
+                    }
+                </tbody>
+                @if (Model.Any())
+                {
+                    <tfoot>
+                        <tr style="background:#f8f5ff;font-weight:800;">
+                            <td colspan="3" class="text-end" style="font-size:.85rem;">Итого:</td>
+                            <td class="text-end" style="color:var(--accent);">
+                                @((Model.Where(f => f.FinType == "income").Sum(f => f.Amount) - Model.Where(f => f.FinType == "expense").Sum(f => f.Amount)).ToString("N0")) сом
+                            </td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

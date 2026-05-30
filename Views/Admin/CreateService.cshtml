@@ -1,0 +1,69 @@
+﻿@model VetClinicWeb.Models.Service
+@{
+    ViewData["Title"] = "Создание услуги";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">➕ Создание новой услуги</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateService" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label">Название услуги *</label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Описание</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label">Цена (сом) *</label>
+                                <input asp-for="Price" class="form-control" type="number" step="100" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Duration" class="form-label">Длительность (мин) *</label>
+                                <input asp-for="Duration" class="form-control" type="number" />
+                                <span asp-validation-for="Duration" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Category" class="form-label">Категория</label>
+                                <select name="Category" class="form-select">
+                                    <option value="">— Выберите —</option>
+                                    <option value="Консультация">Консультация</option>
+                                    <option value="Вакцинация">Вакцинация</option>
+                                    <option value="Хирургия">Хирургия</option>
+                                    <option value="Диагностика">Диагностика</option>
+                                    <option value="Процедура">Процедура</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3 form-check pt-4">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label">Активна</label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Services")" class="btn btn-secondary">← Отмена</a>
+                            <button type="submit" class="btn btn-success">✅ Создать</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

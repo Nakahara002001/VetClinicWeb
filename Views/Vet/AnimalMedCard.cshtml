@@ -1,0 +1,325 @@
+@model VetClinicWeb.Models.Animal
+@{
+    ViewData["Title"] = "Медкарта — " + Model.Name;
+    var records  = Model.MedicalCard?.MedicalRecords?.OrderByDescending(r => r.RecordDate).ToList() ?? new();
+    var vaccs    = Model.MedicalCard?.Vaccinations?.OrderByDescending(v => v.VaccinatedAt).ToList() ?? new();
+    var apts     = ViewBag.Appointments as List<VetClinicWeb.Models.Appointment> ?? new();
+
+    string SpeciesIcon(string? s) => (s ?? "").ToLower() switch {
+        var x when x.Contains("кош") || x.Contains("кот") => "fa-cat",
+        var x when x.Contains("соб") || x.Contains("пёс") => "fa-dog",
+        _ => "fa-paw"
+    };
+}
+
+<div class="amc-wrap">
+
+    <!-- НАЗАД -->
+    <a asp-action="MedCards" class="amc-back">
+        <i class="fas fa-arrow-left me-2"></i>Все медкарты
+    </a>
+
+    <!-- ШАПКА ЖИВОТНОГО -->
+    <div class="amc-hero">
+        <div class="amc-hero-av">
+            <i class="fas @SpeciesIcon(Model.Species)"></i>
+        </div>
+        <div class="amc-hero-info">
+            <h2>@Model.Name</h2>
+            <div class="amc-hero-meta">
+                @Model.Species
+                @if (!string.IsNullOrWhiteSpace(Model.Breed)) { <span> · @Model.Breed</span> }
+                @if (Model.Age.HasValue) { <span> · @Model.Age лет</span> }
+                @if (!string.IsNullOrWhiteSpace(Model.Gender)) { <span> · @Model.Gender</span> }
+            </div>
+            <div class="amc-hero-owner">
+                <i class="fas fa-user me-1"></i><strong>@Model.Owner?.FullName</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.Owner?.Phone))
+                { <span class="ms-3"><i class="fas fa-phone me-1"></i>@Model.Owner.Phone</span> }
+                @if (!string.IsNullOrWhiteSpace(Model.Owner?.Email))
+                { <span class="ms-3"><i class="fas fa-envelope me-1"></i>@Model.Owner.Email</span> }
+            </div>
+        </div>
+        <div class="amc-hero-stats">
+            <div class="amc-hs"><span>@records.Count</span><small>Записей</small></div>
+            <div class="amc-hs"><span>@vaccs.Count</span><small>Прививок</small></div>
+            <div class="amc-hs"><span>@apts.Count</span><small>Приёмов</small></div>
+        </div>
+    </div>
+
+    <!-- ДВУХКОЛОНОЧНЫЙ БЛОК -->
+    <div class="amc-grid">
+
+        <!-- ЛЕВАЯ: записи медкарты -->
+        <div>
+            <div class="amc-section-title">
+                <i class="fas fa-notes-medical"></i> История осмотров
+            </div>
+
+            @if (!records.Any())
+            {
+                <div class="amc-empty">
+                    <i class="fas fa-file-medical"></i>
+                    <p>Записей в медкарте нет</p>
+                </div>
+            }
+            else
+            {
+                <div class="amc-timeline">
+                    @foreach (var rec in records)
+                    {
+                        <div class="amc-tl-item">
+                            <div class="amc-tl-dot"></div>
+                            <div class="amc-tl-card">
+                                <div class="amc-tl-head">
+                                    <span class="amc-tl-vet">
+                                        <i class="fas fa-user-md me-1"></i>@(rec.Vet?.FullName ?? "Врач")
+                                    </span>
+                                    <span class="amc-tl-date">
+                                        @rec.RecordDate.ToString("dd.MM.yyyy HH:mm")
+                                    </span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(rec.Diagnosis))
+                                {
+                                    <div class="amc-rec-block amc-diag">
+                                        <i class="fas fa-stethoscope me-1"></i><strong>Диагноз:</strong> @rec.Diagnosis
+                                    </div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(rec.Treatment))
+                                {
+                                    <div class="amc-rec-block amc-treat">
+                                        <i class="fas fa-prescription-bottle me-1"></i><strong>Лечение:</strong> @rec.Treatment
+                                    </div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(rec.Notes))
+                                {
+                                    <div class="amc-rec-block amc-notes">
+                                        <i class="fas fa-sticky-note me-1"></i>@rec.Notes
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- ПРАВАЯ: вакцины + приёмы -->
+        <div>
+
+            <!-- ВАКЦИНАЦИЯ -->
+            <div class="amc-section-title">
+                <i class="fas fa-syringe"></i> Вакцинация
+            </div>
+            @if (!vaccs.Any())
+            {
+                <div class="amc-empty">
+                    <i class="fas fa-syringe"></i>
+                    <p>Прививок не зарегистрировано</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var v in vaccs)
+                {
+                    string dotClr = "#6c757d";
+                    string dueNote = "";
+                    if (v.NextDueDate.HasValue) {
+                        var diff = (v.NextDueDate.Value - DateTime.Today).TotalDays;
+                        dotClr  = diff < 0 ? "#dc3545" : diff <= 30 ? "#f59e0b" : "#22c55e";
+                        dueNote = diff < 0
+                            ? $" (просрочена {(int)Math.Abs(diff)} дн.)"
+                            : diff <= 30 ? $" (через {(int)diff} дн.)" : "";
+                    }
+                    <div class="amc-vacc-item">
+                        <div class="amc-vacc-dot" style="background:@dotClr;"></div>
+                        <div class="amc-vacc-info">
+                            <div class="amc-vacc-name">@v.VaccineName</div>
+                            <div class="amc-vacc-date">
+                                @v.VaccinatedAt.ToString("dd.MM.yyyy")
+                                @if (v.NextDueDate.HasValue)
+                                {
+                                    <span style="color:@dotClr;"> → @v.NextDueDate.Value.ToString("dd.MM.yyyy")@dueNote</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(v.Notes))
+                            {
+                                <div class="amc-vacc-note">@v.Notes</div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- ИСТОРИЯ ПРИЁМОВ -->
+            <div class="amc-section-title mt-4">
+                <i class="fas fa-calendar-check"></i> История приёмов
+            </div>
+            @if (!apts.Any())
+            {
+                <div class="amc-empty">
+                    <i class="fas fa-calendar"></i>
+                    <p>Приёмов нет</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var apt in apts)
+                {
+                    string aptBg = apt.Status switch {
+                        "completed" => "#f0fdf4", "cancelled" => "#fef2f2",
+                        "in_progress" => "#eff6ff", _ => "#fff8e1"
+                    };
+                    string aptClr = apt.Status switch {
+                        "completed" => "#15803d", "cancelled" => "#dc2626",
+                        "in_progress" => "#1d4ed8", _ => "#b45309"
+                    };
+                    string aptRu = apt.Status switch {
+                        "completed" => "Завершён", "cancelled" => "Отменён",
+                        "in_progress" => "В процессе", _ => "Ожидание"
+                    };
+                    <div class="amc-apt-item">
+                        <div class="amc-apt-date">
+                            <div>@apt.AppointDate.ToString("dd.MM.yy")</div>
+                            <div style="font-size:.68rem;color:#7a8899;">@apt.AppointDate.ToString("HH:mm")</div>
+                        </div>
+                        <div class="amc-apt-svc">@apt.Service?.Name</div>
+                        <span class="amc-apt-status" style="background:@aptBg;color:@aptClr;">@aptRu</span>
+                        <a asp-action="AppointmentDetails" asp-route-id="@apt.Id"
+                           class="amc-apt-link" title="Открыть приём">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                }
+            }
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .amc-wrap { max-width:1100px; }
+    .amc-back {
+        display:inline-flex; align-items:center;
+        color:#7a8899; text-decoration:none; font-size:.83rem; font-weight:600;
+        margin-bottom:18px; padding:6px 12px; border-radius:8px;
+        border:1.5px solid #e4eaf0; background:#fff;
+        transition:all .18s;
+    }
+    .amc-back:hover { border-color:#1de9b6; color:#0db88a; }
+
+    /* Герой */
+    .amc-hero {
+        background:#fff; border-radius:16px;
+        padding:22px 24px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        display:flex; align-items:center; gap:18px;
+        margin-bottom:22px; flex-wrap:wrap;
+    }
+    .amc-hero-av {
+        width:64px; height:64px; border-radius:18px; flex-shrink:0;
+        background:linear-gradient(135deg,#1de9b6,#00b0ff);
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.8rem; color:#0f1b2d;
+    }
+    .amc-hero-info { flex:1; min-width:200px; }
+    .amc-hero-info h2 { font-size:1.4rem; font-weight:800; color:#1a2332; margin:0; }
+    .amc-hero-meta  { font-size:.8rem; color:#7a8899; margin:4px 0; }
+    .amc-hero-owner { font-size:.82rem; color:#1a2332; }
+    .amc-hero-owner i { color:#0090cc; }
+    .amc-hero-stats { display:flex; gap:12px; flex-shrink:0; }
+    .amc-hs {
+        background:#f0f4f8; border-radius:12px; padding:12px 18px;
+        text-align:center;
+    }
+    .amc-hs span { display:block; font-size:1.5rem; font-weight:800; color:#1a2332; }
+    .amc-hs small { font-size:.65rem; color:#7a8899; text-transform:uppercase; letter-spacing:.5px; }
+
+    /* Двухколоночная сетка */
+    .amc-grid {
+        display:grid; grid-template-columns:1.1fr .9fr; gap:22px;
+    }
+
+    .amc-section-title {
+        font-size:.9rem; font-weight:800; color:#1a2332;
+        margin-bottom:14px; display:flex; align-items:center; gap:7px;
+    }
+    .amc-section-title i { color:#1de9b6; }
+    .mt-4 { margin-top:24px !important; }
+
+    .amc-empty {
+        text-align:center; padding:28px; color:#bbb;
+        background:#f8fafc; border-radius:12px;
+    }
+    .amc-empty i { font-size:1.8rem; opacity:.3; display:block; margin-bottom:8px; }
+    .amc-empty p { margin:0; font-size:.82rem; }
+
+    /* Таймлайн записей */
+    .amc-timeline { position:relative; padding-left:22px; }
+    .amc-timeline::before {
+        content:''; position:absolute; left:7px; top:0; bottom:0;
+        width:2px; background:#e0d0f0;
+    }
+    .amc-tl-item { position:relative; margin-bottom:16px; }
+    .amc-tl-dot {
+        position:absolute; left:-18px; top:8px;
+        width:12px; height:12px; border-radius:50%;
+        background:#a78bfa; border:2px solid #fff;
+        box-shadow:0 0 0 2px #e0d0f0;
+    }
+    .amc-tl-card {
+        background:#fff; border:1px solid #e8d5f5;
+        border-radius:12px; padding:12px 14px;
+        box-shadow:0 1px 6px rgba(106,27,154,.07);
+    }
+    .amc-tl-head {
+        display:flex; justify-content:space-between; align-items:center;
+        margin-bottom:8px; flex-wrap:wrap; gap:4px;
+    }
+    .amc-tl-vet  { font-size:.8rem; font-weight:700; color:#6a1b9a; }
+    .amc-tl-date { font-size:.72rem; color:#7a8899; }
+    .amc-rec-block { padding:5px 9px; border-radius:6px; margin-bottom:5px; font-size:.8rem; }
+    .amc-rec-block:last-child { margin-bottom:0; }
+    .amc-diag  { background:#ffeef0; color:#c0392b; border-left:3px solid #e74c3c; }
+    .amc-treat { background:#eef4ff; color:#1a5276; border-left:3px solid #2980b9; }
+    .amc-notes { background:#f9f9f9; color:#555;   border-left:3px solid #bdc3c7; }
+
+    /* Вакцины */
+    .amc-vacc-item {
+        display:flex; gap:12px; align-items:flex-start;
+        padding:10px 0; border-bottom:1px solid #e8edf2;
+    }
+    .amc-vacc-item:last-child { border-bottom:none; }
+    .amc-vacc-dot {
+        width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-top:4px;
+    }
+    .amc-vacc-name { font-size:.83rem; font-weight:600; color:#1a2332; }
+    .amc-vacc-date { font-size:.74rem; color:#7a8899; margin-top:2px; }
+    .amc-vacc-note { font-size:.72rem; color:#7a8899; font-style:italic; margin-top:2px; }
+
+    /* Приёмы */
+    .amc-apt-item {
+        display:flex; align-items:center; gap:10px;
+        padding:9px 0; border-bottom:1px solid #e8edf2;
+    }
+    .amc-apt-item:last-child { border-bottom:none; }
+    .amc-apt-date { font-size:.75rem; font-weight:700; color:#1a2332; min-width:46px; }
+    .amc-apt-svc  { flex:1; font-size:.8rem; color:#1a2332; }
+    .amc-apt-status {
+        font-size:.65rem; font-weight:700;
+        padding:3px 8px; border-radius:20px; white-space:nowrap;
+    }
+    .amc-apt-link {
+        width:28px; height:28px; border-radius:7px;
+        background:#eff6ff; color:#1d4ed8;
+        display:flex; align-items:center; justify-content:center;
+        text-decoration:none; font-size:.75rem; flex-shrink:0;
+        transition:all .15s;
+    }
+    .amc-apt-link:hover { background:#1d4ed8; color:#fff; }
+
+    @@media(max-width:768px) {
+        .amc-grid { grid-template-columns:1fr; }
+        .amc-hero { flex-direction:column; }
+    }
+</style>

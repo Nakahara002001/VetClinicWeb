@@ -1,0 +1,121 @@
+﻿@model List<VetClinicWeb.Models.Animal>
+@{
+    ViewData["Title"] = "Управление животными";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var selectedSpecies = ViewBag.SelectedSpecies as string;
+    var searchTerm = ViewBag.SearchTerm as string;
+    var speciesList = ViewBag.Species as List<string>;
+}
+
+<div class="container-fluid">
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+            ✅ @ok
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            ⚠️ @err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">🐾 Управление животными</h1>
+        <div>
+            <a href="@Url.Action("CreateAnimal")" class="btn btn-success me-2">
+                ➕ Добавить животное
+            </a>
+            <a href="@Url.Action("Dashboard")" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Вид животного</label>
+                    <select name="species" class="form-select" onchange="this.form.submit()">
+                        <option value="All" selected="@(selectedSpecies == null || selectedSpecies == "All")">Все</option>
+                        @if (speciesList != null)
+                        {
+                            @foreach (var species in speciesList)
+                            {
+                                <option value="@species" selected="@(selectedSpecies == species)">@species</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label">Поиск</label>
+                    <input type="text" name="search" class="form-control" placeholder="Кличка или владелец..." value="@searchTerm">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">🔍 Найти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Таблица животных -->
+    <div class="card shadow">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Кличка</th>
+                            <th>Вид</th>
+                            <th>Порода</th>
+                            <th>Возраст</th>
+                            <th>Владелец</th>
+                            <th>Статус</th>
+                            <th>Дата добавления</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var animal in Model)
+                        {
+                            <tr>
+                                <td><strong>@animal.Name</strong></td>
+                                <td>@animal.Species</td>
+                                <td>@(animal.Breed ?? "—")</td>
+                                <td>@(animal.Age.HasValue ? animal.Age + " мес." : "—")</td>
+                                <td>@(animal.Owner?.FullName ?? "—")</td>
+                                <td>
+                                    @if (animal.IsHomeless)
+                                    {
+                                        <span class="badge bg-warning">Бездомное</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Домашнее</span>
+                                    }
+                                </td>
+                                <td>@animal.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    <a href="@Url.Action("AnimalDetails", new { id = animal.Id })" class="btn btn-sm btn-info me-1" title="Просмотр">
+                                        🔍
+                                    </a>
+                                    <a href="@Url.Action("EditAnimal", new { id = animal.Id })" class="btn btn-sm btn-warning me-1" title="Редактировать">
+                                        ✏️
+                                    </a>
+                                    <form asp-action="DeleteAnimal" asp-route-id="@animal.Id" method="post" style="display:inline" onsubmit="return confirm('Удалить животное @animal.Name? Все связанные записи также будут удалены!')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
+                                            🗑️
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,80 @@
+﻿@model VetClinicWeb.Models.Service
+@{
+    ViewData["Title"] = "Редактирование услуги";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">✏️ Редактирование услуги</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditService" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label">Название услуги *</label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Описание</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label">Цена (сом) *</label>
+                                <input asp-for="Price" class="form-control" type="number" step="100" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Duration" class="form-label">Длительность (мин) *</label>
+                                <input asp-for="Duration" class="form-control" type="number" />
+                                <span asp-validation-for="Duration" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                @{
+                                    var catVal = Model.Category switch {
+                                        "Consultation" => "Консультация",
+                                        "Vaccination" => "Вакцинация",
+                                        "Surgery" => "Хирургия",
+                                        "Diagnostics" => "Диагностика",
+                                        "Procedure" => "Процедура",
+                                        _ => Model.Category
+                                    };
+                                }
+                                <label class="form-label">Категория</label>
+                                <select name="Category" class="form-select">
+                                    <option value="">— Выберите —</option>
+                                    <option value="Консультация" selected="@(catVal == "Консультация")">Консультация</option>
+                                    <option value="Вакцинация" selected="@(catVal == "Вакцинация")">Вакцинация</option>
+                                    <option value="Хирургия" selected="@(catVal == "Хирургия")">Хирургия</option>
+                                    <option value="Диагностика" selected="@(catVal == "Диагностика")">Диагностика</option>
+                                    <option value="Процедура" selected="@(catVal == "Процедура")">Процедура</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3 form-check pt-4">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label">Активна</label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Services")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,129 @@
+﻿@model List<VetClinicWeb.Models.Appointment>
+@{
+    ViewData["Title"] = "Отчет по приемам";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var startDate      = ViewBag.StartDate      as string;
+    var endDate        = ViewBag.EndDate        as string;
+    var selectedStatus = ViewBag.SelectedStatus as string;
+
+    string StatusRu(string? s) => s switch {
+        "waiting"     or "Ожидание"   => "Ожидание",
+        "in_progress" or "В процессе" => "В процессе",
+        "completed"   or "Завершён"   => "Завершён",
+        "cancelled"   or "Отменён"    => "Отменён",
+        _ => s ?? "—"
+    };
+    string StatusCss(string? s) => s switch {
+        "waiting"     or "Ожидание"   => "bg-warning text-dark",
+        "in_progress" or "В процессе" => "bg-info text-dark",
+        "completed"   or "Завершён"   => "bg-success",
+        "cancelled"   or "Отменён"    => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">📋 Отчет по приемам</h1>
+        <div>
+            <form id="pdfFormAppointments" asp-action="ExportAppointmentsReportPdf" method="post" style="display:inline">
+                <input type="hidden" name="startDate" value="@startDate" />
+                <input type="hidden" name="endDate" value="@endDate" />
+                <input type="hidden" name="status" value="@selectedStatus" />
+                @Html.AntiForgeryToken()
+                <button type="button" class="btn btn-danger"
+                        onclick="openPdfModal('pdfFormAppointments','Отчёт по приёмам')">
+                    <i class="fas fa-file-pdf me-1"></i>Экспорт в PDF
+                </button>
+            </form>
+            <a href="@Url.Action("Analytics")" class="btn btn-outline-secondary ms-2">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Дата с</label>
+                    <input type="date" name="startDate" class="form-control" value="@startDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Дата по</label>
+                    <input type="date" name="endDate" class="form-control" value="@endDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Статус</label>
+                    <select name="status" class="form-select">
+                        <option value="All">Все</option>
+                        <option value="Ожидание" selected="@(selectedStatus == "Ожидание")">Ожидание</option>
+                        <option value="В процессе" selected="@(selectedStatus == "В процессе")">В процессе</option>
+                        <option value="Завершён" selected="@(selectedStatus == "Завершён")">Завершён</option>
+                        <option value="Отменён" selected="@(selectedStatus == "Отменён")">Отменён</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">🔍 Показать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Итоговая информация -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="alert alert-info">Всего приемов: <strong>@ViewBag.TotalAppointments</strong></div>
+        </div>
+        <div class="col-md-3">
+            <div class="alert alert-success">Завершено: <strong>@ViewBag.CompletedAppointments</strong></div>
+        </div>
+        <div class="col-md-3">
+            <div class="alert alert-warning">Отменено: <strong>@ViewBag.CancelledAppointments</strong></div>
+        </div>
+        <div class="col-md-3">
+            <div class="alert alert-primary">Выручка: <strong>@ViewBag.TotalRevenue.ToString("N0") сом</strong></div>
+        </div>
+    </div>
+
+    <!-- Таблица -->
+    <div class="card shadow">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Дата</th>
+                            <th>Животное</th>
+                            <th>Владелец</th>
+                            <th>Услуга</th>
+                            <th>Врач</th>
+                            <th>Статус</th>
+                            <th>Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var apt in Model)
+                            {
+                                <tr>
+                                    <td>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@(apt.Animal?.Name ?? "—")</td>
+                                    <td>@(apt.Client?.FullName ?? "—")</td>
+                                    <td>@(apt.Service?.Name ?? "—")</td>
+                                    <td>@(apt.Vet?.FullName ?? "—")</td>
+                                    <td><span class="badge @StatusCss(apt.Status)">@StatusRu(apt.Status)</span></td>
+                                    <td>@(apt.TotalCost?.ToString("N0") ?? "0") сом</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="7" class="text-center">Нет данных</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

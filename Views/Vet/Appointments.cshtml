@@ -1,0 +1,293 @@
+@model List<VetClinicWeb.Models.Appointment>
+@{
+    ViewData["Title"] = "Мои приёмы";
+
+    string StatusRu(string? s) => s switch {
+        "waiting"     => "Ожидание",
+        "in_progress" => "В процессе",
+        "completed"   => "Завершён",
+        "cancelled"   => "Отменён",
+        _ => s ?? "—"
+    };
+    string StatusCls(string? s) => s switch {
+        "waiting"     => "s-waiting",
+        "in_progress" => "s-inprogress",
+        "completed"   => "s-done",
+        "cancelled"   => "s-cancelled",
+        _ => "s-waiting"
+    };
+    string StatusIcon(string? s) => s switch {
+        "waiting"     => "fa-clock",
+        "in_progress" => "fa-spinner",
+        "completed"   => "fa-circle-check",
+        "cancelled"   => "fa-circle-xmark",
+        _ => "fa-clock"
+    };
+}
+
+<!-- ── Заголовок страницы ── -->
+<div class="ap-page-head">
+    <div>
+        <h2 class="ap-title"><i class="fas fa-calendar-check"></i> Все приёмы</h2>
+        <p class="ap-sub">Полный список ваших назначенных приёмов &nbsp;·&nbsp; Найдено: <strong>@Model.Count</strong></p>
+    </div>
+    <a asp-action="Dashboard" class="ap-back-btn">
+        <i class="fas fa-arrow-left me-2"></i>На панель
+    </a>
+</div>
+
+<!-- ── Фильтры ── -->
+<div class="ap-filter-wrap">
+    <div class="ap-filter-icon"><i class="fas fa-sliders-h"></i></div>
+    <form method="get" class="ap-filter-form">
+        <div class="ap-filter-group">
+            <label class="ap-filter-lbl">Статус</label>
+            <select name="status" class="ap-ctrl">
+                <option value="">Все статусы</option>
+                <option value="waiting"     selected="@((string)ViewBag.StatusFilter == "waiting"     ? "selected" : null)">Ожидание</option>
+                <option value="in_progress" selected="@((string)ViewBag.StatusFilter == "in_progress" ? "selected" : null)">В процессе</option>
+                <option value="completed"   selected="@((string)ViewBag.StatusFilter == "completed"   ? "selected" : null)">Завершён</option>
+                <option value="cancelled"   selected="@((string)ViewBag.StatusFilter == "cancelled"   ? "selected" : null)">Отменён</option>
+            </select>
+        </div>
+        <div class="ap-filter-group">
+            <label class="ap-filter-lbl">С даты</label>
+            <input type="date" name="dateFrom" class="ap-ctrl" value="@ViewBag.DateFrom">
+        </div>
+        <div class="ap-filter-group">
+            <label class="ap-filter-lbl">По дату</label>
+            <input type="date" name="dateTo" class="ap-ctrl" value="@ViewBag.DateTo">
+        </div>
+        <button type="submit" class="ap-btn-filter">
+            <i class="fas fa-filter me-1"></i>Применить
+        </button>
+        @if (ViewBag.StatusFilter != null || ViewBag.DateFrom != null || ViewBag.DateTo != null)
+        {
+            <a asp-action="Appointments" class="ap-btn-reset">
+                <i class="fas fa-times me-1"></i>Сбросить
+            </a>
+        }
+    </form>
+</div>
+
+<!-- ── Таблица ── -->
+<div class="ap-table-card">
+    @if (!Model.Any())
+    {
+        <div class="ap-empty">
+            <i class="fas fa-calendar-xmark"></i>
+            <p>Приёмов по заданным фильтрам не найдено</p>
+            <small>Попробуйте изменить или сбросить фильтры</small>
+        </div>
+    }
+    else
+    {
+        <div class="ap-table-scroll">
+            <table class="ap-table">
+                <thead>
+                    <tr>
+                        <th>Дата / время</th>
+                        <th>Клиент</th>
+                        <th>Питомец</th>
+                        <th>Услуга</th>
+                        <th class="text-center">Статус</th>
+                        <th class="text-end">Стоимость</th>
+                        <th class="text-center">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var apt in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="ap-td-date">@apt.AppointDate.ToString("dd.MM.yyyy")</div>
+                                <div class="ap-td-time">@apt.AppointDate.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <div class="ap-td-main">@apt.Client?.FullName</div>
+                                <div class="ap-td-muted">@apt.Client?.Phone</div>
+                            </td>
+                            <td>
+                                <div class="ap-td-main">
+                                    <i class="fas fa-paw ap-paw-ico"></i>@apt.Animal?.Name
+                                </div>
+                                <div class="ap-td-muted">@apt.Animal?.Species</div>
+                            </td>
+                            <td>
+                                <div class="ap-td-muted">@apt.Service?.Name</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="ap-badge @StatusCls(apt.Status)">
+                                    <i class="fas @StatusIcon(apt.Status)"></i>
+                                    @StatusRu(apt.Status)
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <span class="ap-cost">@(apt.TotalCost.HasValue ? $"{apt.TotalCost:N0} сом" : "—")</span>
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="AppointmentDetails" asp-route-id="@apt.Id" class="ap-open-btn">
+                                    <i class="fas fa-eye me-1"></i>Открыть
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<style>
+    /* ── Переменные ── */
+    :root {
+        --t: #1de9b6;
+        --b: #00b0ff;
+        --txt: #1a2332;
+        --muted: #7a8899;
+        --border: #e8edf2;
+        --card-bg: #fff;
+        --shadow: 0 2px 16px rgba(0,0,0,.07);
+        --radius: 16px;
+    }
+
+    /* ── Заголовок ── */
+    .ap-page-head {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:20px;
+    }
+    .ap-title {
+        font-size:1.25rem; font-weight:800; color:var(--txt); margin:0;
+        display:flex; align-items:center; gap:10px;
+    }
+    .ap-title i { color:var(--t); }
+    .ap-sub { font-size:.82rem; color:var(--muted); margin:4px 0 0; }
+    .ap-back-btn {
+        display:inline-flex; align-items:center;
+        font-size:.82rem; font-weight:600;
+        padding:9px 18px; border-radius:10px;
+        background:#f0f4f8; color:var(--txt);
+        text-decoration:none; transition:background .18s;
+    }
+    .ap-back-btn:hover { background:var(--border); color:var(--txt); }
+
+    /* ── Фильтры ── */
+    .ap-filter-wrap {
+        background:var(--card-bg); border-radius:var(--radius);
+        box-shadow:var(--shadow); padding:16px 22px;
+        margin-bottom:18px;
+        display:flex; align-items:center; gap:16px;
+        border-left:4px solid var(--t);
+    }
+    .ap-filter-icon {
+        width:38px; height:38px; border-radius:10px; flex-shrink:0;
+        background:rgba(29,233,182,.1); color:var(--t);
+        display:flex; align-items:center; justify-content:center;
+        font-size:.9rem;
+    }
+    .ap-filter-form {
+        display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; flex:1;
+    }
+    .ap-filter-group { display:flex; flex-direction:column; gap:4px; }
+    .ap-filter-lbl {
+        font-size:.68rem; font-weight:700; color:var(--muted);
+        text-transform:uppercase; letter-spacing:.5px;
+    }
+    .ap-ctrl {
+        border:1.5px solid var(--border); border-radius:9px;
+        padding:8px 12px; font-size:.84rem; color:var(--txt);
+        background:#fff; outline:none; font-family:inherit;
+        height:38px; min-width:150px;
+        transition:border-color .18s;
+    }
+    .ap-ctrl:focus { border-color:var(--t); box-shadow:0 0 0 3px rgba(29,233,182,.1); }
+    .ap-btn-filter {
+        background:linear-gradient(135deg,var(--t),var(--b));
+        color:#0f1b2d; border:none; border-radius:9px;
+        padding:8px 20px; font-size:.83rem; font-weight:700;
+        cursor:pointer; height:38px; white-space:nowrap;
+        transition:opacity .18s; align-self:flex-end;
+    }
+    .ap-btn-filter:hover { opacity:.88; }
+    .ap-btn-reset {
+        display:inline-flex; align-items:center;
+        font-size:.82rem; font-weight:600; color:var(--muted);
+        padding:8px 14px; border-radius:9px;
+        border:1.5px solid var(--border); text-decoration:none;
+        height:38px; background:#fff; align-self:flex-end;
+        transition:all .18s;
+    }
+    .ap-btn-reset:hover { color:#dc2626; border-color:#fecaca; }
+
+    /* ── Карточка таблицы ── */
+    .ap-table-card {
+        background:var(--card-bg); border-radius:var(--radius);
+        box-shadow:var(--shadow); overflow:hidden;
+    }
+    .ap-empty {
+        text-align:center; padding:56px 0; color:var(--muted);
+    }
+    .ap-empty i { font-size:2.8rem; opacity:.18; display:block; margin-bottom:14px; color:var(--t); }
+    .ap-empty p { font-size:.9rem; font-weight:600; margin:0; }
+    .ap-empty small { font-size:.75rem; opacity:.7; }
+
+    /* ── Таблица ── */
+    .ap-table-scroll { overflow-x:auto; }
+    .ap-table {
+        width:100%; border-collapse:collapse;
+    }
+    .ap-table thead tr {
+        background:#f8fafc; border-bottom:2px solid var(--border);
+    }
+    .ap-table thead th {
+        padding:13px 18px; font-size:.71rem; font-weight:700;
+        color:var(--muted); text-transform:uppercase; letter-spacing:.6px;
+        white-space:nowrap;
+    }
+    .ap-table thead th:first-child { padding-left:26px; }
+    .ap-table thead th:last-child  { padding-right:26px; }
+    .ap-table tbody tr {
+        border-bottom:1px solid #f0f4f8;
+        transition:background .12s;
+    }
+    .ap-table tbody tr:last-child { border-bottom:none; }
+    .ap-table tbody tr:hover { background:#f6fbff; }
+    .ap-table tbody td {
+        padding:13px 18px; vertical-align:middle; font-size:.875rem;
+    }
+    .ap-table tbody td:first-child { padding-left:26px; }
+    .ap-table tbody td:last-child  { padding-right:26px; }
+
+    .ap-td-date  { font-weight:800; color:var(--txt); }
+    .ap-td-time  { font-size:.74rem; font-weight:700; color:var(--t); margin-top:2px; }
+    .ap-td-main  { font-weight:600; color:var(--txt); }
+    .ap-td-muted { font-size:.74rem; color:var(--muted); margin-top:2px; }
+    .ap-paw-ico  { color:var(--t); font-size:.7rem; margin-right:4px; }
+    .ap-cost     { font-weight:800; color:#0db88a; }
+
+    /* ── Бейджи ── */
+    .ap-badge {
+        display:inline-flex; align-items:center; gap:5px;
+        font-size:.7rem; font-weight:700;
+        padding:4px 11px; border-radius:20px; white-space:nowrap;
+    }
+    .s-waiting    { background:#fff8e1; color:#b45309; }
+    .s-inprogress { background:#eff6ff; color:#1d4ed8; }
+    .s-done       { background:#f0fdf4; color:#15803d; }
+    .s-cancelled  { background:#fef2f2; color:#dc2626; }
+
+    /* ── Кнопка "открыть" ── */
+    .ap-open-btn {
+        display:inline-flex; align-items:center;
+        font-size:.76rem; font-weight:700;
+        padding:7px 15px; border-radius:9px;
+        background:rgba(29,233,182,.1); color:#0db88a;
+        text-decoration:none;
+        border:1.5px solid rgba(29,233,182,.2);
+        transition:all .18s; white-space:nowrap;
+    }
+    .ap-open-btn:hover {
+        background:linear-gradient(135deg,var(--t),var(--b));
+        color:#0f1b2d; border-color:transparent;
+    }
+</style>

@@ -1,0 +1,124 @@
+﻿@model VetClinicWeb.Models.VolunteerTask
+@{
+    ViewData["Title"] = "Редактирование задачи";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var animals = ViewBag.Animals as List<VetClinicWeb.Models.Animal>;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">✏️ Редактирование волонтёрской задачи</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            ⚠️ @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            ✅ @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="EditVolunteerTask" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedBy" />
+                        <input type="hidden" asp-for="CreatedAt" />
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label">Название задачи *</label>
+                            <input asp-for="Title" class="form-control" required />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TaskType" class="form-label">Тип задачи *</label>
+                                <select asp-for="TaskType" class="form-select" required>
+                                    <option value="">-- Выберите --</option>
+                                    <option value="Лечение">Лечение</option>
+                                    <option value="Поиск передержки">Поиск передержки</option>
+                                    <option value="Транспортировка">Транспортировка</option>
+                                    <option value="Сбор средств">Сбор средств</option>
+                                    <option value="Спасение животного">Спасение животного</option>
+                                    <option value="Помощь">Помощь</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Urgency" class="form-label">Срочность</label>
+                                <select asp-for="Urgency" class="form-select">
+                                    <option value="Низкая">Низкая</option>
+                                    <option value="Средняя">Средняя</option>
+                                    <option value="Высокая">Высокая</option>
+                                    <option value="Критическая">Критическая</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Описание *</label>
+                            <textarea asp-for="Description" class="form-control" rows="4" required></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Status" class="form-label">Статус</label>
+                                <select asp-for="Status" class="form-select">
+                                    <option value="Открыта">Открыта</option>
+                                    <option value="В процессе">В процессе</option>
+                                    <option value="Завершена">Завершена</option>
+                                    <option value="Отменена">Отменена</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AnimalId" class="form-label">Связанное животное</label>
+                                <select asp-for="AnimalId" class="form-select">
+                                    <option value="">-- Не выбрано --</option>
+                                    @if (animals != null && animals.Any())
+                                    {
+                                        foreach (var animal in animals)
+                                        {
+                                            if (Model.AnimalId == animal.Id)
+                                            {
+                                                <option value="@animal.Id" selected="selected">@animal.Name (@animal.Species)</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@animal.Id">@animal.Name (@animal.Species)</option>
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <option value="" disabled>Нет бездомных животных</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("VolunteerTasks")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

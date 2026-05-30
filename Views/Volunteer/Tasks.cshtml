@@ -1,0 +1,319 @@
+@model List<VetClinicWeb.Models.VolunteerTask>
+@{
+    ViewData["Title"] = "Доступные задачи";
+    var myTaskIds = ViewBag.MyTaskIds as List<int> ?? new();
+}
+
+<!-- ══════════ ЗАГОЛОВОК ══════════ -->
+<div class="db-page-head">
+    <div>
+        <h2 class="db-page-title"><i class="fas fa-tasks"></i> Доступные задачи</h2>
+        <p class="db-page-sub">Выберите задачу и помогите животному! &nbsp;·&nbsp; Найдено: <strong>@Model.Count</strong></p>
+    </div>
+    <a asp-action="CreateTask" class="db-head-btn-back">
+        <i class="fas fa-arrow-left me-2"></i>На панель
+    </a>
+</div>
+
+<!-- ══════════ ФИЛЬТРЫ ══════════ -->
+<div class="db-filter-card">
+    <div class="db-filter-ico"><i class="fas fa-sliders-h"></i></div>
+    <form method="get" class="db-filter-form">
+        <div class="db-filter-group">
+            <label class="db-filter-lbl">Тип задачи</label>
+            <select name="type" class="db-ctrl">
+                <option value="">Все типы</option>
+                <option value="Поиск передержки" selected="@(ViewBag.TypeFilter == "Поиск передержки" ? "selected" : null)">Поиск передержки</option>
+                <option value="Транспортировка"  selected="@(ViewBag.TypeFilter == "Транспортировка"  ? "selected" : null)">Транспортировка</option>
+                <option value="Лечение"           selected="@(ViewBag.TypeFilter == "Лечение"           ? "selected" : null)">Лечение</option>
+                <option value="Сбор средств"      selected="@(ViewBag.TypeFilter == "Сбор средств"      ? "selected" : null)">Сбор средств</option>
+                <option value="Помощь"            selected="@(ViewBag.TypeFilter == "Помощь"            ? "selected" : null)">Помощь</option>
+                <option value="Другое"            selected="@(ViewBag.TypeFilter == "Другое"            ? "selected" : null)">Другое</option>
+            </select>
+        </div>
+        <div class="db-filter-group">
+            <label class="db-filter-lbl">Срочность</label>
+            <select name="urgency" class="db-ctrl">
+                <option value="">Любая</option>
+                <option value="Критическая" selected="@(ViewBag.UrgencyFilter == "Критическая" ? "selected" : null)">Критическая</option>
+                <option value="Высокая"     selected="@(ViewBag.UrgencyFilter == "Высокая"     ? "selected" : null)">Высокая</option>
+                <option value="Средняя"     selected="@(ViewBag.UrgencyFilter == "Средняя"     ? "selected" : null)">Средняя</option>
+                <option value="Низкая"      selected="@(ViewBag.UrgencyFilter == "Низкая"      ? "selected" : null)">Низкая</option>
+            </select>
+        </div>
+        <button type="submit" class="db-btn-filter">
+            <i class="fas fa-filter me-1"></i>Применить
+        </button>
+        @if (ViewBag.TypeFilter != null || ViewBag.UrgencyFilter != null)
+        {
+            <a asp-action="Tasks" class="db-btn-reset">
+                <i class="fas fa-times me-1"></i>Сбросить
+            </a>
+        }
+    </form>
+</div>
+
+<!-- ══════════ СПИСОК ЗАДАЧ ══════════ -->
+<div class="db-card">
+    @if (!Model.Any())
+    {
+        <div class="db-empty">
+            <i class="fas fa-check-circle"></i>
+            <p>Открытых задач нет</p>
+            <small>Все животные в безопасности. Спасибо волонтёрам!</small>
+        </div>
+    }
+    else
+    {
+        <div class="db-card-head">
+            <div class="db-card-title">
+                <i class="fas fa-list"></i>
+                Задачи
+                <span class="db-cnt-badge">@Model.Count</span>
+            </div>
+            <a asp-action="CreateTask" class="db-card-btn">
+                <i class="fas fa-plus me-1"></i>Создать
+            </a>
+        </div>
+        <div class="tbl-scroll">
+            <table class="db-table">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>Тип</th>
+                        <th>Срочность</th>
+                        <th>Животное</th>
+                        <th>Автор</th>
+                        <th>Дата</th>
+                        <th class="text-center">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var task in Model)
+                    {
+                        var alreadyTaken = myTaskIds.Contains(task.Id);
+                        var urgCls = task.Urgency switch {
+                            "Критическая" => "urg-critical",
+                            "Высокая"     => "urg-high",
+                            "Средняя"     => "urg-normal",
+                            _             => "urg-low"
+                        };
+                        var typeIcon = task.TaskType switch {
+                            "Поиск передержки" => "fa-home",
+                            "Транспортировка"  => "fa-car-side",
+                            "Лечение"          => "fa-stethoscope",
+                            "Сбор средств"     => "fa-donate",
+                            "Помощь"           => "fa-hand-holding-heart",
+                            _                  => "fa-tasks"
+                        };
+                        <tr>
+                            <td>
+                                <div class="td-with-ico">
+                                    <div class="td-type-ico">
+                                        <i class="fas @typeIcon"></i>
+                                    </div>
+                                    <div>
+                                        <div class="td-main">@task.Title</div>
+                                        @if (!string.IsNullOrEmpty(task.Description))
+                                        {
+                                            <div class="td-muted td-desc">@task.Description</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="td-muted">@task.TaskType</span></td>
+                            <td><span class="urg-badge @urgCls">@task.Urgency</span></td>
+                            <td>
+                                @if (task.Animal != null)
+                                {
+                                    <span class="animal-cell">
+                                        <i class="fas fa-paw"></i>@task.Animal.Name
+                                    </span>
+                                }
+                                else { <span class="td-muted">—</span> }
+                            </td>
+                            <td>
+                                <div class="td-main">@task.CreatedByNavigation?.FullName</div>
+                                @if (task.CreatedByNavigation?.Role == "Client")
+                                {
+                                    <span class="client-chip">👤 Клиент</span>
+                                }
+                            </td>
+                            <td><span class="td-muted">@task.CreatedAt.ToString("dd.MM.yyyy")</span></td>
+                            <td class="text-center">
+                                @if (alreadyTaken)
+                                {
+                                    <span class="btn-taken"><i class="fas fa-check me-1"></i>Принята</span>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-action="AcceptTask" asp-route-taskId="@task.Id"
+                                          onsubmit="return confirm('Принять задачу «@task.Title»?')" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-accept">
+                                            <i class="fas fa-hand-paper me-1"></i>Взять
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<style>
+    :root {
+        --db-amber:  #ffd166;
+        --db-teal:   #1de9b6;
+        --db-blue:   #00b0ff;
+        --db-card:   #ffffff;
+        --db-border: #e8edf2;
+        --db-muted:  #7a8899;
+        --db-text:   #1a2332;
+        --db-radius: 16px;
+        --db-shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+
+    /* Заголовок */
+    .db-page-head {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:20px;
+    }
+    .db-page-title {
+        font-size:1.25rem; font-weight:800; color:var(--db-text); margin:0;
+        display:flex; align-items:center; gap:10px;
+    }
+    .db-page-title i { color:var(--db-amber); }
+    .db-page-sub { font-size:.82rem; color:var(--db-muted); margin:4px 0 0; }
+    .db-head-btn-back {
+        display:inline-flex; align-items:center; font-size:.82rem; font-weight:600;
+        padding:9px 18px; border-radius:10px; background:#f0f4f8; color:var(--db-text);
+        text-decoration:none; transition:background .18s;
+    }
+    .db-head-btn-back:hover { background:var(--db-border); color:var(--db-text); }
+
+    /* Фильтры */
+    .db-filter-card {
+        background:var(--db-card); border-radius:var(--db-radius);
+        box-shadow:var(--db-shadow); padding:16px 22px; margin-bottom:18px;
+        display:flex; align-items:center; gap:16px;
+        border-left:4px solid var(--db-amber);
+    }
+    .db-filter-ico {
+        width:38px; height:38px; border-radius:10px; flex-shrink:0;
+        background:rgba(255,209,102,.18); color:#b45309;
+        display:flex; align-items:center; justify-content:center; font-size:.9rem;
+    }
+    .db-filter-form {
+        display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; flex:1;
+    }
+    .db-filter-group { display:flex; flex-direction:column; gap:4px; }
+    .db-filter-lbl {
+        font-size:.68rem; font-weight:700; color:var(--db-muted);
+        text-transform:uppercase; letter-spacing:.5px;
+    }
+    .db-ctrl {
+        border:1.5px solid var(--db-border); border-radius:9px;
+        padding:8px 12px; font-size:.84rem; color:var(--db-text);
+        background:#fff; outline:none; height:38px; min-width:165px;
+        transition:border-color .18s; font-family:inherit;
+    }
+    .db-ctrl:focus { border-color:var(--db-amber); box-shadow:0 0 0 3px rgba(255,209,102,.12); }
+    .db-btn-filter {
+        background:linear-gradient(135deg,var(--db-amber),#f59e0b);
+        color:#1a2332; border:none; border-radius:9px;
+        padding:8px 20px; font-size:.83rem; font-weight:700;
+        cursor:pointer; height:38px; white-space:nowrap;
+        transition:opacity .18s; align-self:flex-end;
+    }
+    .db-btn-filter:hover { opacity:.88; }
+    .db-btn-reset {
+        display:inline-flex; align-items:center; font-size:.82rem; font-weight:600;
+        color:var(--db-muted); padding:8px 14px; border-radius:9px;
+        border:1.5px solid var(--db-border); text-decoration:none;
+        height:38px; background:#fff; align-self:flex-end; transition:all .18s;
+    }
+    .db-btn-reset:hover { color:#dc2626; border-color:#fecaca; }
+
+    /* Карточка */
+    .db-card { background:var(--db-card); border-radius:var(--db-radius); box-shadow:var(--db-shadow); overflow:hidden; }
+    .db-card-head {
+        display:flex; align-items:center; justify-content:space-between;
+        padding:16px 22px; border-bottom:1px solid var(--db-border);
+    }
+    .db-card-title {
+        display:flex; align-items:center; gap:8px;
+        font-size:.92rem; font-weight:700; color:var(--db-text);
+    }
+    .db-card-title i { color:var(--db-amber); }
+    .db-cnt-badge {
+        background:rgba(255,209,102,.18); color:#b45309;
+        font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px;
+    }
+    .db-card-btn {
+        font-size:.76rem; font-weight:600; color:var(--db-amber);
+        text-decoration:none; background:rgba(255,209,102,.1);
+        padding:5px 12px; border-radius:8px; transition:background .2s;
+    }
+    .db-card-btn:hover { background:rgba(255,209,102,.22); color:#b45309; }
+
+    .db-empty { text-align:center; padding:56px 0; color:var(--db-muted); }
+    .db-empty i { font-size:2.8rem; opacity:.18; display:block; margin-bottom:14px; }
+    .db-empty p { font-size:.9rem; font-weight:600; margin:0; }
+    .db-empty small { font-size:.75rem; opacity:.7; }
+
+    /* Таблица */
+    .tbl-scroll { overflow-x:auto; }
+    .db-table { width:100%; border-collapse:collapse; }
+    .db-table thead tr { background:#f8fafc; border-bottom:2px solid var(--db-border); }
+    .db-table thead th {
+        padding:12px 18px; font-size:.7rem; font-weight:700;
+        color:var(--db-muted); text-transform:uppercase; letter-spacing:.5px; white-space:nowrap;
+    }
+    .db-table thead th:first-child { padding-left:24px; }
+    .db-table thead th:last-child  { padding-right:24px; }
+    .db-table tbody tr { border-bottom:1px solid #f0f4f8; transition:background .12s; }
+    .db-table tbody tr:last-child { border-bottom:none; }
+    .db-table tbody tr:hover { background:#fffdf0; }
+    .db-table tbody td { padding:12px 18px; vertical-align:middle; font-size:.86rem; }
+    .db-table tbody td:first-child { padding-left:24px; }
+    .db-table tbody td:last-child  { padding-right:24px; }
+    .text-center { text-align:center; }
+
+    .td-with-ico { display:flex; align-items:center; gap:10px; }
+    .td-type-ico {
+        width:34px; height:34px; border-radius:9px; flex-shrink:0;
+        background:rgba(255,209,102,.15); color:#b45309;
+        display:flex; align-items:center; justify-content:center; font-size:.82rem;
+    }
+    .td-main  { font-weight:700; color:var(--db-text); font-size:.86rem; }
+    .td-muted { font-size:.75rem; color:var(--db-muted); }
+    .td-desc  { max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .animal-cell { display:inline-flex; align-items:center; gap:5px; font-size:.8rem; font-weight:600; }
+    .animal-cell i { color:#0db88a; font-size:.7rem; }
+    .client-chip {
+        font-size:.64rem; font-weight:600; padding:2px 6px;
+        background:#eff6ff; color:#1d4ed8; border-radius:8px;
+    }
+
+    .urg-badge { font-size:.68rem; font-weight:700; padding:3px 10px; border-radius:20px; }
+    .urg-critical { background:#fef2f2; color:#dc2626; }
+    .urg-high     { background:#fff7ed; color:#c2410c; }
+    .urg-normal   { background:#fffbeb; color:#b45309; }
+    .urg-low      { background:#f8fafc; color:#64748b; }
+
+    .btn-accept {
+        font-size:.75rem; font-weight:700; padding:6px 14px; border:none; border-radius:8px;
+        background:linear-gradient(135deg,var(--db-amber),#f59e0b);
+        color:#1a2332; cursor:pointer; transition:opacity .18s; white-space:nowrap;
+    }
+    .btn-accept:hover { opacity:.88; }
+    .btn-taken {
+        font-size:.72rem; font-weight:700; padding:6px 12px; border-radius:8px;
+        background:#f0fdf4; color:#15803d; display:inline-flex; align-items:center;
+    }
+</style>

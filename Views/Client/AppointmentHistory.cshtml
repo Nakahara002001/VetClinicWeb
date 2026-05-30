@@ -1,0 +1,94 @@
+@model List<VetClinicWeb.Models.VwClientHistory>
+@{
+    ViewData["Title"] = "История обращений";
+}
+
+<div class="page-header">
+    <h2><i class="fas fa-history me-2"></i>История обращений</h2>
+    <p>Все ваши визиты в клинику</p>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <i class="fas fa-calendar-times fa-4x text-muted mb-3 d-block"></i>
+        <h4 class="text-muted">История пуста</h4>
+        <p class="text-muted">Здесь будут отображаться ваши прошлые визиты</p>
+        <a asp-action="BookAppointment" class="btn btn-green px-5 mx-auto" style="width:fit-content">
+            <i class="fas fa-calendar-plus me-2"></i>Записаться на приём
+        </a>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Дата</th>
+                            <th>Питомец</th>
+                            <th>Услуга</th>
+                            <th>Врач</th>
+                            <th>Диагноз</th>
+                            <th class="text-center">Статус</th>
+                            <th class="text-end pe-4">Стоимость</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-600">@h.AppointDate.ToString("dd.MM.yyyy")</div>
+                                    <small class="text-muted">@h.AppointDate.ToString("HH:mm")</small>
+                                </td>
+                                <td>
+                                    <i class="fas fa-paw me-1 text-success"></i>
+                                    <span class="fw-600">@h.AnimalName</span>
+                                    <br><small class="text-muted">@h.Species</small>
+                                </td>
+                                <td><small>@h.ServiceName</small></td>
+                                <td>
+                                    <small>@(h.VetName ?? "—")</small>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(h.Diagnosis))
+                                    {
+                                        <small class="text-muted" title="@h.Diagnosis">
+                                            @(h.Diagnosis.Length > 40 ? h.Diagnosis[..40] + "..." : h.Diagnosis)
+                                        </small>
+                                    }
+                                    else { <small class="text-muted">—</small> }
+                                </td>
+                                <td class="text-center">
+                                    @{
+                                        var (label, cls) = h.Status switch {
+                                            "waiting"     => ("Ожидание",   "badge-waiting"),
+                                            "in_progress" => ("В процессе", "badge-inprogress"),
+                                            "completed"   => ("Завершён",   "badge-done"),
+                                            "cancelled"   => ("Отменён",    "badge-cancelled"),
+                                            _ => (h.Status, "badge-waiting")
+                                        };
+                                    }
+                                    <span class="badge @cls">@label</span>
+                                </td>
+                                <td class="text-end pe-4 fw-700 text-success">
+                                    @(h.TotalCost.HasValue ? $"{h.TotalCost:N0} сом" : "—")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .fw-600 { font-weight: 600; }
+    .fw-700 { font-weight: 700; }
+    .btn-green { background:linear-gradient(135deg,#2E8B57,#3CB371); color:white; border:none; }
+    .btn-green:hover { background:linear-gradient(135deg,#256b45,#2E8B57); color:white; }
+</style>

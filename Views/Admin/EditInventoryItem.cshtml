@@ -1,0 +1,106 @@
+@model VetClinicWeb.Models.Inventory
+@{
+    ViewData["Title"] = "Редактировать позицию";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    bool isExpired = Model.ExpiryDate.HasValue && Model.ExpiryDate.Value < today;
+    bool isLow     = Model.MinQuantity > 0 && Model.Quantity <= Model.MinQuantity;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+
+            <div class="d-flex align-items-center gap-2 pt-3 pb-2 mb-3 border-bottom">
+                <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary btn-sm">← Назад</a>
+                <h1 class="h4 mb-0">✏️ Редактирование позиции</h1>
+            </div>
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    ⚠️ @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Текущее состояние -->
+            <div class="card mb-3 @(isExpired || isLow ? "border-danger" : "border-success") border-2">
+                <div class="card-body d-flex align-items-center gap-4 py-3">
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold @(isLow ? "text-danger" : "text-success")">
+                            @Model.Quantity.ToString("N2")
+                        </div>
+                        <small class="text-muted">@Model.Unit на складе</small>
+                    </div>
+                    <div class="vr"></div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">@Model.Name</div>
+                        @if (isExpired)
+                        {
+                            <span class="badge bg-danger">Просрочен</span>
+                        }
+                        else if (isLow)
+                        {
+                            <span class="badge bg-danger">Мало запасов</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Норма</span>
+                        }
+                    </div>
+                    <a href="@Url.Action("AddInventoryMovement", new { itemId = Model.Id })"
+                       class="btn btn-sm btn-outline-info">📥 Движение</a>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="EditInventoryItem" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Наименование <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required value="@Model.Name" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Единица измерения <span class="text-danger">*</span></label>
+                            <input type="text" name="unit" class="form-control" required
+                                   value="@Model.Unit" list="unitSuggestions" />
+                            <datalist id="unitSuggestions">
+                                <option value="шт" />
+                                <option value="уп" />
+                                <option value="таб" />
+                                <option value="мл" />
+                                <option value="л" />
+                                <option value="г" />
+                                <option value="кг" />
+                                <option value="фл" />
+                            </datalist>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Минимальный остаток</label>
+                            <input type="number" name="minQuantity" class="form-control"
+                                   min="0" step="0.01" value="@Model.MinQuantity" />
+                            <small class="text-muted">Порог для предупреждения «Мало запасов»</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Срок годности <span class="text-muted fw-normal">(необязательно)</span></label>
+                            <input type="date" name="expiryDate" class="form-control"
+                                   value="@(Model.ExpiryDate?.ToString("yyyy-MM-dd") ?? "")" />
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

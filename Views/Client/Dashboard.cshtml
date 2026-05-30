@@ -1,0 +1,553 @@
+@{
+    ViewData["Title"] = "Личный кабинет";
+
+    var upcoming   = ViewBag.UpcomingAppointments as List<VetClinicWeb.Models.Appointment> ?? new();
+    var animals    = ViewBag.Animals   as List<VetClinicWeb.Models.Animal>      ?? new();
+    var recentDone = ViewBag.RecentDone as List<VetClinicWeb.Models.Appointment> ?? new();
+    int totalDone  = (int)(ViewBag.TotalDone ?? 0);
+
+    // Статус вакцинации животного
+    string VaccStatus(VetClinicWeb.Models.Animal a)
+    {
+        var vaccs = a.MedicalCard?.Vaccinations;
+        if (vaccs == null || !vaccs.Any()) return "none";
+        if (vaccs.Any(v => v.NextDueDate.HasValue && v.NextDueDate.Value < DateTime.Today))
+            return "overdue";
+        if (vaccs.Any(v => v.NextDueDate.HasValue
+                        && v.NextDueDate.Value >= DateTime.Today
+                        && (v.NextDueDate.Value - DateTime.Today).TotalDays <= 30))
+            return "soon";
+        return "ok";
+    }
+
+    int vaccAlertCount = animals.Count(a => VaccStatus(a) is "overdue" or "soon");
+
+    string SpeciesIcon(string? s) => (s ?? "").ToLower() switch {
+        var x when x.Contains("кош") || x.Contains("кот") => "fa-cat",
+        var x when x.Contains("соб") || x.Contains("пёс") => "fa-dog",
+        _ => "fa-paw"
+    };
+
+    string[] grads = {
+        "linear-gradient(135deg,#ff6b6b,#ffd166)",
+        "linear-gradient(135deg,#a78bfa,#818cf8)",
+        "linear-gradient(135deg,#1de9b6,#00b0ff)",
+        "linear-gradient(135deg,#22c55e,#16a34a)",
+        "linear-gradient(135deg,#f59e0b,#d97706)",
+        "linear-gradient(135deg,#00b0ff,#0077b6)",
+    };
+    string AvatarGrad(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? grads[0]
+        : grads[Math.Abs(name[0]) % grads.Length];
+}
+
+@if (!string.IsNullOrEmpty(ViewBag.Success as string))
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@ViewBag.Success
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ══ ЗАГОЛОВОК ══ -->
+<div class="db-header">
+    <div>
+        <h2>Добро пожаловать, @(User.Identity?.Name?.Split(' ')[0] ?? "")! 👋</h2>
+        <p>@DateTime.Now.ToString("dddd, d MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</p>
+    </div>
+    <div class="db-header-btns">
+        <a asp-action="BookAppointment" class="db-book-btn">
+            <i class="fas fa-calendar-plus me-2"></i>Запись на приём
+        </a>
+        <a href="https://t.me/vetclinic_admin" target="_blank" class="db-consult-btn">
+            <i class="fab fa-telegram me-2"></i>Онлайн консультация
+        </a>
+    </div>
+</div>
+
+<!-- ══ КАРТОЧКИ СТАТИСТИКИ ══ -->
+<div class="db-stats">
+    <div class="db-stat-card">
+        <div class="db-sc-icon" style="background:linear-gradient(135deg,#ff6b6b,#ffd166);">
+            <i class="fas fa-paw"></i>
+        </div>
+        <div class="db-sc-val" data-target="@animals.Count">0</div>
+        <div class="db-sc-lbl">Моих питомцев</div>
+    </div>
+    <div class="db-stat-card">
+        <div class="db-sc-icon" style="background:linear-gradient(135deg,#1de9b6,#00b0ff);">
+            <i class="fas fa-calendar-check"></i>
+        </div>
+        <div class="db-sc-val" data-target="@upcoming.Count">0</div>
+        <div class="db-sc-lbl">Предстоящих записей</div>
+    </div>
+    <div class="db-stat-card">
+        <div class="db-sc-icon" style="background:linear-gradient(135deg,#22c55e,#16a34a);">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div class="db-sc-val" data-target="@totalDone">0</div>
+        <div class="db-sc-lbl">Завершённых приёмов</div>
+    </div>
+    <div class="db-stat-card">
+        <div class="db-sc-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+            <i class="fas fa-syringe"></i>
+        </div>
+        <div class="db-sc-val" data-target="@vaccAlertCount">0</div>
+        <div class="db-sc-lbl">Нужна ревакцинация</div>
+    </div>
+</div>
+
+<!-- ══ ОСНОВНАЯ СЕТКА ══ -->
+<div class="db-grid">
+
+    <!-- ЛЕВАЯ: ПИТОМЦЫ + ЗАПИСИ -->
+    <div class="db-col-left">
+
+        <!-- Питомцы -->
+        <div class="db-section">
+            <div class="db-sec-head">
+                <div class="db-sec-title"><i class="fas fa-paw"></i> Мои питомцы</div>
+                <a asp-action="MyAnimals" class="db-sec-link">Все питомцы →</a>
+            </div>
+
+            @if (!animals.Any())
+            {
+                <div class="db-empty">
+                    <i class="fas fa-paw"></i>
+                    <p>Питомцы ещё не добавлены</p>
+                    <a asp-action="AddAnimal" class="db-add-btn">
+                        <i class="fas fa-plus me-1"></i>Добавить питомца
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="db-pet-list">
+                    @foreach (var a in animals)
+                    {
+                        var vs = VaccStatus(a);
+                        <div class="db-pet-item">
+                            <div class="db-pet-av" style="background:@AvatarGrad(a.Name)">
+                                <i class="fas @SpeciesIcon(a.Species)"></i>
+                            </div>
+                            <div class="db-pet-info">
+                                <div class="db-pet-name">@a.Name</div>
+                                <div class="db-pet-meta">
+                                    @a.Species
+                                    @if (!string.IsNullOrWhiteSpace(a.Breed)) { <span> · @a.Breed</span> }
+                                    @if (a.Age.HasValue) { <span> · @a.Age лет</span> }
+                                </div>
+                            </div>
+                            @if (vs == "overdue")
+                            {
+                                <span class="db-vacc-badge db-vacc-red">
+                                    <i class="fas fa-syringe"></i> Просрочена
+                                </span>
+                            }
+                            else if (vs == "soon")
+                            {
+                                <span class="db-vacc-badge db-vacc-amber">
+                                    <i class="fas fa-clock"></i> Скоро
+                                </span>
+                            }
+                            else if (vs == "ok")
+                            {
+                                <span class="db-vacc-badge db-vacc-green">
+                                    <i class="fas fa-shield-check"></i> Привит
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="db-vacc-badge db-vacc-gray">
+                                    <i class="fas fa-question"></i> Нет данных
+                                </span>
+                            }
+                        </div>
+                    }
+                </div>
+                <a asp-action="AddAnimal" class="db-add-pet-link">
+                    <i class="fas fa-plus me-1"></i>Добавить питомца
+                </a>
+            }
+        </div>
+
+        <!-- Предстоящие записи -->
+        <div class="db-section">
+            <div class="db-sec-head">
+                <div class="db-sec-title"><i class="fas fa-calendar-days"></i> Предстоящие записи</div>
+                <a asp-action="AppointmentHistory" class="db-sec-link">Все записи →</a>
+            </div>
+
+            @if (!upcoming.Any())
+            {
+                <div class="db-empty">
+                    <i class="fas fa-calendar-xmark"></i>
+                    <p>Нет предстоящих записей</p>
+                </div>
+            }
+            else
+            {
+                <div class="db-apt-list">
+                    @foreach (var apt in upcoming)
+                    {
+                        var daysLeft = (apt.AppointDate - DateTime.Now).TotalDays;
+                        string whenLbl = daysLeft < 1
+                            ? "Сегодня " + apt.AppointDate.ToString("HH:mm")
+                            : daysLeft < 2
+                                ? "Завтра " + apt.AppointDate.ToString("HH:mm")
+                                : "Через " + (int)daysLeft + " дн.";
+                        string aptBg = apt.Status switch {
+                            "in_progress" => "#eff6ff",
+                            _ => "#fff8e1"
+                        };
+                        string aptClr = apt.Status switch {
+                            "in_progress" => "#1d4ed8",
+                            _ => "#b45309"
+                        };
+                        string aptRu = apt.Status switch {
+                            "waiting"     => "Ожидание",
+                            "in_progress" => "В процессе",
+                            _ => apt.Status
+                        };
+                        <div class="db-apt-item">
+                            <div class="db-apt-date-col">
+                                <div class="db-apt-day">@apt.AppointDate.ToString("dd.MM")</div>
+                                <div class="db-apt-time">@apt.AppointDate.ToString("HH:mm")</div>
+                            </div>
+                            <div class="db-apt-info">
+                                <div class="db-apt-svc">@apt.Service?.Name</div>
+                                <div class="db-apt-sub">
+                                    <i class="fas fa-paw me-1"></i>@apt.Animal?.Name
+                                    @if (apt.Vet != null)
+                                    { <span class="ms-2"><i class="fas fa-user-md me-1"></i>@apt.Vet.FullName</span> }
+                                </div>
+                            </div>
+                            <div class="db-apt-right">
+                                <span class="db-apt-soon">@whenLbl</span>
+                                <span style="background:@aptBg;color:@aptClr;" class="db-apt-status">@aptRu</span>
+                            </div>
+                            <a asp-action="AppointmentDetails" asp-route-id="@apt.Id" class="db-apt-eye">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+    </div>
+
+    <!-- ПРАВАЯ: УВЕДОМЛЕНИЯ -->
+    <div class="db-col-right">
+        <div class="db-section">
+            <div class="db-sec-head">
+                <div class="db-sec-title"><i class="fas fa-bell"></i> Уведомления</div>
+                @{
+                    int newNtfCount = vaccAlertCount + upcoming.Count(a =>
+                        (a.AppointDate - DateTime.Now).TotalDays <= 3);
+                }
+                @if (newNtfCount > 0)
+                {
+                    <span class="db-ntf-new">@newNtfCount новых</span>
+                }
+            </div>
+
+            <div class="db-ntf-list">
+
+                @* Просроченные вакцины *@
+                @foreach (var a in animals.Where(x => VaccStatus(x) == "overdue"))
+                {
+                    <div class="db-ntf-item">
+                        <div class="db-ntf-dot" style="background:#ef4444;"></div>
+                        <div class="db-ntf-body">
+                            <div class="db-ntf-text">
+                                <i class="fas fa-triangle-exclamation me-1" style="color:#ef4444;"></i>
+                                Вакцинация <strong>@a.Name</strong> просрочена! Запишитесь на ревакцинацию.
+                            </div>
+                            <div class="db-ntf-time">Требует внимания</div>
+                        </div>
+                    </div>
+                }
+
+                @* Скоро ревакцинация *@
+                @foreach (var a in animals.Where(x => VaccStatus(x) == "soon"))
+                {
+                    var daysUntil = a.MedicalCard?.Vaccinations?
+                        .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value >= DateTime.Today)
+                        .Min(v => (int)(v.NextDueDate!.Value - DateTime.Today).TotalDays);
+                    <div class="db-ntf-item">
+                        <div class="db-ntf-dot" style="background:#f59e0b;"></div>
+                        <div class="db-ntf-body">
+                            <div class="db-ntf-text">
+                                <i class="fas fa-syringe me-1" style="color:#f59e0b;"></i>
+                                Вакцинация <strong>@a.Name</strong> — через @daysUntil дн.! Запишитесь заранее.
+                            </div>
+                            <div class="db-ntf-time">Скоро</div>
+                        </div>
+                    </div>
+                }
+
+                @* Предстоящие записи (в ближайшие 3 дня) *@
+                @foreach (var apt in upcoming.Where(a => (a.AppointDate - DateTime.Now).TotalDays <= 3))
+                {
+                    <div class="db-ntf-item">
+                        <div class="db-ntf-dot" style="background:#3b82f6;"></div>
+                        <div class="db-ntf-body">
+                            <div class="db-ntf-text">
+                                <i class="fas fa-calendar-check me-1" style="color:#3b82f6;"></i>
+                                Ваша запись на <strong>@apt.AppointDate.ToString("d MMMM HH:mm", new System.Globalization.CultureInfo("ru-RU"))</strong> подтверждена.
+                            </div>
+                            <div class="db-ntf-time">@apt.AppointDate.ToString("dd.MM, HH:mm")</div>
+                        </div>
+                    </div>
+                }
+
+                @* Завершённые приёмы *@
+                @foreach (var apt in recentDone)
+                {
+                    <div class="db-ntf-item">
+                        <div class="db-ntf-dot" style="background:#22c55e;"></div>
+                        <div class="db-ntf-body">
+                            <div class="db-ntf-text">
+                                <i class="fas fa-circle-check me-1" style="color:#22c55e;"></i>
+                                Приём <strong>@apt.Animal?.Name</strong> завершён. Диагноз добавлен в медкарту.
+                            </div>
+                            <div class="db-ntf-time">@apt.AppointDate.ToString("dd.MM.yyyy, HH:mm")</div>
+                        </div>
+                    </div>
+                }
+
+                @if (!animals.Any(a => VaccStatus(a) is "overdue" or "soon")
+                   && !upcoming.Any(a => (a.AppointDate - DateTime.Now).TotalDays <= 3)
+                   && !recentDone.Any())
+                {
+                    <div class="db-ntf-empty">
+                        <i class="fas fa-circle-check" style="color:#22c55e;font-size:1.4rem;"></i>
+                        <p>Всё в порядке, уведомлений нет</p>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    /* ── ЗАГОЛОВОК ────────────────────────────────── */
+    .db-header {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:14px; margin-bottom:24px;
+    }
+    .db-header h2 { font-size:1.4rem; font-weight:800; color:#1a2332; margin:0; }
+    .db-header p  { font-size:.82rem; color:#7a8899; margin:4px 0 0; text-transform:capitalize; }
+
+    .db-header-btns { display:flex; gap:10px; flex-wrap:wrap; }
+    .db-book-btn {
+        display:inline-flex; align-items:center;
+        background:linear-gradient(135deg,#ff6b6b,#ffd166);
+        color:#0f1b2d; font-size:.84rem; font-weight:700;
+        padding:10px 20px; border-radius:12px;
+        text-decoration:none; transition:opacity .18s;
+        white-space:nowrap;
+    }
+    .db-book-btn:hover { opacity:.88; color:#0f1b2d; }
+    .db-consult-btn {
+        display:inline-flex; align-items:center;
+        background:linear-gradient(135deg,#2aabee,#0088cc);
+        color:#fff; font-size:.84rem; font-weight:700;
+        padding:10px 20px; border-radius:12px;
+        text-decoration:none; transition:opacity .18s;
+        white-space:nowrap;
+    }
+    .db-consult-btn:hover { opacity:.88; color:#fff; }
+
+    /* ── СТАТИСТИКА ───────────────────────────────── */
+    .db-stats {
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        gap:16px; margin-bottom:22px;
+    }
+    .db-stat-card {
+        background:#fff; border-radius:16px;
+        padding:20px 18px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        display:flex; flex-direction:column; align-items:flex-start; gap:10px;
+        animation:dbFadeUp .4s both;
+    }
+    .db-stat-card:nth-child(2) { animation-delay:.07s; }
+    .db-stat-card:nth-child(3) { animation-delay:.14s; }
+    .db-stat-card:nth-child(4) { animation-delay:.21s; }
+    @@keyframes dbFadeUp {
+        from { opacity:0; transform:translateY(14px); }
+        to   { opacity:1; transform:none; }
+    }
+    .db-sc-icon {
+        width:42px; height:42px; border-radius:12px;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1rem; color:#0f1b2d;
+    }
+    .db-sc-val {
+        font-size:2rem; font-weight:800; color:#1a2332;
+        line-height:1;
+    }
+    .db-sc-lbl { font-size:.72rem; color:#7a8899; text-transform:uppercase; letter-spacing:.5px; }
+
+    /* ── ОСНОВНАЯ СЕТКА ──────────────────────────── */
+    .db-grid {
+        display:grid;
+        grid-template-columns:1.2fr .8fr;
+        gap:20px;
+        align-items:start;
+    }
+    .db-col-left  { display:flex; flex-direction:column; gap:20px; }
+    .db-col-right { display:flex; flex-direction:column; gap:20px; }
+
+    /* ── СЕКЦИИ ──────────────────────────────────── */
+    .db-section {
+        background:#fff; border-radius:16px;
+        padding:20px; box-shadow:0 2px 16px rgba(0,0,0,.07);
+    }
+    .db-sec-head {
+        display:flex; align-items:center; justify-content:space-between;
+        margin-bottom:16px;
+    }
+    .db-sec-title {
+        font-size:.92rem; font-weight:800; color:#1a2332;
+        display:flex; align-items:center; gap:8px;
+    }
+    .db-sec-title i { color:#ff6b6b; }
+    .db-sec-link {
+        font-size:.75rem; font-weight:600; color:#7a8899;
+        text-decoration:none; transition:color .15s;
+    }
+    .db-sec-link:hover { color:#ff6b6b; }
+
+    /* Пустой стейт */
+    .db-empty {
+        text-align:center; padding:30px 0; color:#bbb;
+    }
+    .db-empty i { font-size:2rem; opacity:.3; display:block; margin-bottom:10px; }
+    .db-empty p { font-size:.83rem; margin:0 0 12px; }
+    .db-add-btn {
+        display:inline-block;
+        background:linear-gradient(135deg,#ff6b6b,#ffd166);
+        color:#0f1b2d; font-size:.78rem; font-weight:700;
+        padding:8px 18px; border-radius:9px; text-decoration:none;
+        transition:opacity .18s;
+    }
+    .db-add-btn:hover { opacity:.85; color:#0f1b2d; }
+
+    /* ── ПИТОМЦЫ ─────────────────────────────────── */
+    .db-pet-list { display:flex; flex-direction:column; gap:2px; }
+    .db-pet-item {
+        display:flex; align-items:center; gap:12px;
+        padding:10px 0; border-bottom:1px solid #f0f4f8;
+    }
+    .db-pet-item:last-child { border-bottom:none; }
+    .db-pet-av {
+        width:40px; height:40px; border-radius:12px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1rem; color:#fff;
+    }
+    .db-pet-info { flex:1; min-width:0; }
+    .db-pet-name { font-size:.87rem; font-weight:700; color:#1a2332; }
+    .db-pet-meta { font-size:.73rem; color:#7a8899; margin-top:2px; }
+
+    .db-vacc-badge {
+        font-size:.62rem; font-weight:700;
+        padding:3px 8px; border-radius:20px;
+        display:inline-flex; align-items:center; gap:4px;
+        flex-shrink:0; white-space:nowrap;
+    }
+    .db-vacc-red   { background:#fee2e2; color:#dc2626; }
+    .db-vacc-amber { background:#fff8e1; color:#b45309; }
+    .db-vacc-green { background:#dcfce7; color:#15803d; }
+    .db-vacc-gray  { background:#f0f4f8; color:#7a8899; }
+
+    .db-add-pet-link {
+        display:block; margin-top:14px;
+        text-align:center; font-size:.78rem; font-weight:600;
+        color:#7a8899; text-decoration:none;
+        padding:8px; border-radius:9px;
+        border:1.5px dashed #d1d9e0;
+        transition:all .18s;
+    }
+    .db-add-pet-link:hover { border-color:#ff6b6b; color:#ff6b6b; background:#fff5f5; }
+
+    /* ── ЗАПИСИ ──────────────────────────────────── */
+    .db-apt-list { display:flex; flex-direction:column; gap:2px; }
+    .db-apt-item {
+        display:flex; align-items:center; gap:12px;
+        padding:10px 0; border-bottom:1px solid #f0f4f8;
+    }
+    .db-apt-item:last-child { border-bottom:none; }
+    .db-apt-date-col { text-align:center; flex-shrink:0; min-width:42px; }
+    .db-apt-day  { font-size:.85rem; font-weight:800; color:#1a2332; }
+    .db-apt-time { font-size:.68rem; color:#7a8899; }
+    .db-apt-info { flex:1; min-width:0; }
+    .db-apt-svc  { font-size:.85rem; font-weight:700; color:#1a2332;
+                   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .db-apt-sub  { font-size:.72rem; color:#7a8899; margin-top:2px; }
+    .db-apt-right { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
+    .db-apt-soon   { font-size:.68rem; font-weight:700; color:#0db88a; white-space:nowrap; }
+    .db-apt-status { font-size:.65rem; font-weight:700; padding:2px 8px; border-radius:20px; white-space:nowrap; }
+    .db-apt-eye {
+        width:30px; height:30px; border-radius:8px;
+        background:#f0f4f8; color:#7a8899;
+        display:flex; align-items:center; justify-content:center;
+        text-decoration:none; font-size:.75rem; flex-shrink:0;
+        transition:all .15s;
+    }
+    .db-apt-eye:hover { background:#1d4ed8; color:#fff; }
+
+    /* ── УВЕДОМЛЕНИЯ ─────────────────────────────── */
+    .db-ntf-new {
+        font-size:.72rem; font-weight:700;
+        background:#fee2e2; color:#dc2626;
+        padding:3px 10px; border-radius:20px;
+    }
+    .db-ntf-list { display:flex; flex-direction:column; }
+    .db-ntf-item {
+        display:flex; gap:12px; align-items:flex-start;
+        padding:12px 0; border-bottom:1px solid #f0f4f8;
+    }
+    .db-ntf-item:last-child { border-bottom:none; }
+    .db-ntf-dot {
+        width:9px; height:9px; border-radius:50%;
+        flex-shrink:0; margin-top:5px;
+    }
+    .db-ntf-body { flex:1; }
+    .db-ntf-text { font-size:.82rem; color:#1a2332; line-height:1.45; }
+    .db-ntf-time { font-size:.7rem; color:#7a8899; margin-top:3px; }
+    .db-ntf-empty {
+        text-align:center; padding:28px 0; color:#7a8899;
+        display:flex; flex-direction:column; align-items:center; gap:10px;
+    }
+    .db-ntf-empty p { font-size:.83rem; margin:0; }
+
+    @@media(max-width:1100px) { .db-stats { grid-template-columns:repeat(2,1fr); } }
+    @@media(max-width:768px)  {
+        .db-grid  { grid-template-columns:1fr; }
+        .db-stats { grid-template-columns:repeat(2,1fr); }
+    }
+    @@media(max-width:480px)  { .db-stats { grid-template-columns:1fr 1fr; } }
+</style>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.db-sc-val[data-target]').forEach(el => {
+    const target = +el.dataset.target, dur = 900;
+    if (target === 0) { el.textContent = '0'; return; }
+    let start = null;
+    const step = ts => {
+        if (!start) start = ts;
+        const p = Math.min((ts - start) / dur, 1);
+        el.textContent = Math.floor(p * target);
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+    };
+    requestAnimationFrame(step);
+});
+</script>
+}

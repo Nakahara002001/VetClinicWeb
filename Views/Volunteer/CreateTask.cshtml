@@ -1,0 +1,269 @@
+@model VetClinicWeb.Models.VolunteerTask
+@{
+    ViewData["Title"] = "Создать задачу";
+    var animals = ViewBag.Animals as List<VetClinicWeb.Models.Animal> ?? new();
+}
+
+<!-- ══════════ ЗАГОЛОВОК ══════════ -->
+<div class="ap-page-head">
+    <div>
+        <h2 class="ap-title"><i class="fas fa-plus-circle"></i> Создать задачу</h2>
+        <p class="ap-sub">Опишите, какая помощь нужна животному</p>
+    </div>
+    <a asp-action="Tasks" class="ap-back-btn">
+        <i class="fas fa-arrow-left me-2"></i>Назад к задачам
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(TempData["Error"] as string))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="form-grid">
+
+    <!-- ── Форма ── -->
+    <div class="db-card">
+        <div class="db-card-head">
+            <div class="db-card-title">
+                <i class="fas fa-edit"></i>
+                Данные задачи
+            </div>
+        </div>
+        <div class="db-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="f-field">
+                    <label asp-for="Title" class="f-label">Название задачи <span class="f-req">*</span></label>
+                    <input asp-for="Title" class="f-input" placeholder="Кратко опишите задачу" required>
+                    <span asp-validation-for="Title" class="f-err"></span>
+                </div>
+
+                <div class="f-row2">
+                    <div class="f-field">
+                        <label asp-for="TaskType" class="f-label">Тип задачи <span class="f-req">*</span></label>
+                        <select asp-for="TaskType" class="f-select" required>
+                            <option value="">— Выберите тип —</option>
+                            <option value="Поиск передержки">Поиск передержки</option>
+                            <option value="Транспортировка">Транспортировка</option>
+                            <option value="Лечение">Лечение</option>
+                            <option value="Сбор средств">Сбор средств</option>
+                            <option value="Помощь">Помощь</option>
+                            <option value="Другое">Другое</option>
+                        </select>
+                        <span asp-validation-for="TaskType" class="f-err"></span>
+                    </div>
+                    <div class="f-field">
+                        <label asp-for="Urgency" class="f-label">Срочность <span class="f-req">*</span></label>
+                        <select asp-for="Urgency" class="f-select" required>
+                            <option value="Низкая">Низкая</option>
+                            <option value="Средняя" selected>Средняя</option>
+                            <option value="Высокая">Высокая</option>
+                            <option value="Критическая">Критическая</option>
+                        </select>
+                        <span asp-validation-for="Urgency" class="f-err"></span>
+                    </div>
+                </div>
+
+                <div class="f-field">
+                    <label asp-for="Description" class="f-label">Описание</label>
+                    <textarea asp-for="Description" class="f-textarea" rows="4"
+                              placeholder="Подробно опишите ситуацию: где находится животное, что нужно сделать, контактная информация..."></textarea>
+                    <span asp-validation-for="Description" class="f-err"></span>
+                </div>
+
+                @if (animals.Any())
+                {
+                    <div class="f-field">
+                        <label asp-for="AnimalId" class="f-label">
+                            Связать с животным
+                            <span class="f-opt">(необязательно)</span>
+                        </label>
+                        <select asp-for="AnimalId" class="f-select">
+                            <option value="">— Выберите животное —</option>
+                            @foreach (var an in animals)
+                            {
+                                <option value="@an.Id">@an.Name (@an.Species @(an.Breed ?? ""))</option>
+                            }
+                        </select>
+                        <div class="f-hint">Только бездомные животные, зарегистрированные в системе</div>
+                    </div>
+                }
+
+                <div class="f-actions">
+                    <button type="submit" class="f-btn-submit">
+                        <i class="fas fa-paper-plane me-2"></i>Создать задачу
+                    </button>
+                    <a asp-action="Tasks" class="f-btn-cancel">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Подсказки ── -->
+    <div class="db-card">
+        <div class="db-card-head">
+            <div class="db-card-title">
+                <i class="fas fa-info-circle"></i>
+                Типы задач
+            </div>
+        </div>
+        <div class="db-card-body">
+            <div class="tip-item">
+                <div class="tip-ico tip-green"><i class="fas fa-home"></i></div>
+                <div>
+                    <div class="tip-title">Поиск передержки</div>
+                    <div class="tip-desc">Временное жильё для животного, пока ищут постоянных хозяев</div>
+                </div>
+            </div>
+            <div class="tip-item">
+                <div class="tip-ico tip-blue"><i class="fas fa-car-side"></i></div>
+                <div>
+                    <div class="tip-title">Транспортировка</div>
+                    <div class="tip-desc">Довезти животное до клиники, приюта или нового хозяина</div>
+                </div>
+            </div>
+            <div class="tip-item">
+                <div class="tip-ico tip-red"><i class="fas fa-hand-holding-heart"></i></div>
+                <div>
+                    <div class="tip-title">Лечение</div>
+                    <div class="tip-desc">Помощь в лечении, реабилитации и уходе за животным</div>
+                </div>
+            </div>
+            <div class="tip-item">
+                <div class="tip-ico tip-amber"><i class="fas fa-donate"></i></div>
+                <div>
+                    <div class="tip-title">Сбор средств</div>
+                    <div class="tip-desc">Помощь в организации сбора средств на лечение</div>
+                </div>
+            </div>
+            <div class="tip-warn">
+                <i class="fas fa-exclamation-triangle"></i>
+                При срочных случаях обязательно укажите контактный телефон в описании!
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<style>
+    :root {
+        --db-amber:  #ffd166;
+        --db-teal:   #1de9b6;
+        --db-blue:   #00b0ff;
+        --db-card:   #ffffff;
+        --db-border: #e8edf2;
+        --db-muted:  #7a8899;
+        --db-text:   #1a2332;
+        --db-radius: 16px;
+        --db-shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+
+    /* ── Заголовок ── */
+    .ap-page-head {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:22px;
+    }
+    .ap-title {
+        font-size:1.25rem; font-weight:800; color:var(--db-text); margin:0;
+        display:flex; align-items:center; gap:10px;
+    }
+    .ap-title i { color:var(--db-amber); }
+    .ap-sub { font-size:.82rem; color:var(--db-muted); margin:4px 0 0; }
+    .ap-back-btn {
+        display:inline-flex; align-items:center; font-size:.82rem; font-weight:600;
+        padding:9px 18px; border-radius:10px; background:#f0f4f8; color:var(--db-text);
+        text-decoration:none; transition:background .18s;
+    }
+    .ap-back-btn:hover { background:var(--db-border); color:var(--db-text); }
+
+    /* ── Грид ── */
+    .form-grid {
+        display:grid; grid-template-columns:1fr 300px; gap:22px; align-items:start;
+    }
+
+    /* ── Карточки ── */
+    .db-card { background:var(--db-card); border-radius:var(--db-radius); box-shadow:var(--db-shadow); overflow:hidden; }
+    .db-card-head {
+        display:flex; align-items:center; padding:16px 22px;
+        border-bottom:1px solid var(--db-border);
+    }
+    .db-card-title {
+        display:flex; align-items:center; gap:8px;
+        font-size:.92rem; font-weight:700; color:var(--db-text);
+    }
+    .db-card-title i { color:var(--db-amber); }
+    .db-card-body { padding:22px; }
+
+    /* ── Поля ── */
+    .f-field { margin-bottom:18px; }
+    .f-row2  { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .f-label { display:block; font-size:.78rem; font-weight:700; color:var(--db-text); margin-bottom:6px; }
+    .f-req   { color:#dc2626; }
+    .f-opt   { font-weight:400; color:var(--db-muted); font-size:.74rem; }
+
+    .f-input, .f-select, .f-textarea {
+        width:100%; border:1.5px solid var(--db-border); border-radius:10px;
+        padding:10px 14px; font-size:.86rem; color:var(--db-text);
+        background:#fff; font-family:inherit; outline:none;
+        transition:border-color .18s, box-shadow .18s;
+    }
+    .f-input:focus, .f-select:focus, .f-textarea:focus {
+        border-color:var(--db-amber); box-shadow:0 0 0 3px rgba(255,209,102,.13);
+    }
+    .f-textarea { resize:vertical; min-height:110px; }
+    .f-hint { font-size:.72rem; color:var(--db-muted); margin-top:5px; }
+    .f-err  { font-size:.75rem; color:#dc2626; margin-top:4px; display:block; }
+
+    /* ── Кнопки ── */
+    .f-actions { display:flex; gap:12px; align-items:center; margin-top:24px; }
+    .f-btn-submit {
+        padding:11px 28px; border:none; border-radius:10px; cursor:pointer;
+        background:linear-gradient(135deg,var(--db-amber),#f59e0b);
+        color:#1a2332; font-size:.88rem; font-weight:700; transition:opacity .18s;
+    }
+    .f-btn-submit:hover { opacity:.88; }
+    .f-btn-cancel {
+        padding:11px 20px; border-radius:10px;
+        border:1.5px solid var(--db-border); background:#fff;
+        color:var(--db-muted); font-size:.86rem; font-weight:600;
+        text-decoration:none; transition:all .18s;
+    }
+    .f-btn-cancel:hover { border-color:#d1d5db; color:var(--db-text); }
+
+    /* ── Подсказки ── */
+    .tip-item {
+        display:flex; gap:12px; align-items:flex-start; margin-bottom:16px;
+    }
+    .tip-ico {
+        width:36px; height:36px; border-radius:10px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center; font-size:.9rem;
+    }
+    .tip-green { background:rgba(29,233,182,.12);  color:#0db88a; }
+    .tip-blue  { background:rgba(0,176,255,.12);   color:#0090cc; }
+    .tip-red   { background:rgba(255,107,107,.12); color:#dc2626; }
+    .tip-amber { background:rgba(255,209,102,.18); color:#b45309; }
+
+    .tip-title { font-size:.82rem; font-weight:700; color:var(--db-text); margin-bottom:2px; }
+    .tip-desc  { font-size:.74rem; color:var(--db-muted); line-height:1.45; }
+
+    .tip-warn {
+        background:#fffbeb; border:1px solid #fde68a; border-radius:10px;
+        padding:12px 14px; font-size:.78rem; color:#92400e;
+        display:flex; gap:8px; align-items:flex-start; margin-top:8px; line-height:1.5;
+    }
+    .tip-warn i { color:#f59e0b; flex-shrink:0; margin-top:1px; }
+
+    @@media (max-width:900px) {
+        .form-grid { grid-template-columns:1fr; }
+        .f-row2    { grid-template-columns:1fr; }
+    }
+</style>

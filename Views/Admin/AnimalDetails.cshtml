@@ -1,0 +1,115 @@
+﻿@model VetClinicWeb.Models.Animal
+@{
+    ViewData["Title"] = "Детали животного";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">🐕 Информация о животном</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Имя:</th>
+                                    <td>@Model.Name</td>
+                                </tr>
+                                <tr>
+                                    <th>Вид:</th>
+                                    <td>@Model.Species</td>
+                                </tr>
+                                <tr>
+                                    <th>Порода:</th>
+                                    <td>@(Model.Breed ?? "—")</td>
+                                </tr>
+                                <tr>
+                                    <th>Возраст:</th>
+                                    <td>@(Model.Age.HasValue ? Model.Age.Value + " мес." : "—")</td>
+                                </tr>
+                                <tr>
+                                    <th>Пол:</th>
+                                    <td>@(Model.Gender ?? "—")</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Владелец:</th>
+                                    <td>@(Model.Owner?.FullName ?? "Без владельца")</td>
+                                </tr>
+                                <tr>
+                                    <th>Телефон владельца:</th>
+                                    <td>@(Model.Owner?.Phone ?? "—")</td>
+                                </tr>
+                                <tr>
+                                    <th>Бездомное:</th>
+                                    <td>@(Model.IsHomeless ? "Да" : "Нет")</td>
+                                </tr>
+                                <tr>
+                                    <th>Дата регистрации:</th>
+                                    <td>@Model.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                </tr>
+                                <tr>
+                                    <th>Примечания:</th>
+                                    <td>@(Model.Notes ?? "—")</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <h5>📅 История записей</h5>
+                    @if (Model.Appointments != null && Model.Appointments.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th>Услуга</th>
+                                        <th>Врач</th>
+                                        <th>Статус</th>
+                                        <th>Сумма</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var appointment in Model.Appointments.OrderByDescending(a => a.AppointDate))
+                                    {
+                                        <tr>
+                                            <td>@appointment.AppointDate.ToString("dd.MM.yyyy")</td>
+                                            <td>@(appointment.Service?.Name ?? "—")</td>
+                                            <td>@(appointment.Vet?.FullName ?? "—")</td>
+                                            <td>@(appointment.Status switch {
+                                                "waiting" => "Ожидание",
+                                                "completed" => "Завершён",
+                                                "cancelled" => "Отменён",
+                                                "in_progress" => "В процессе",
+                                                _ => appointment.Status ?? "—"
+                                            })</td>
+                                            <td>@(appointment.TotalCost?.ToString("N0") ?? "0") сом</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Нет записей о приёмах</p>
+                    }
+
+                    <div class="mt-3">
+                        <a href="@Url.Action("Animals")" class="btn btn-secondary">← Назад к списку</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "Финансовые отчёты";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var startDate = ViewBag.StartDate as string;
+    var endDate = ViewBag.EndDate as string;
+    var totalIncome = ViewBag.TotalIncome ?? 0m;
+    var totalExpenses = ViewBag.TotalExpenses ?? 0m;
+    var netProfit = ViewBag.NetProfit ?? 0m;
+    var incomeByType = ViewBag.IncomeByType as List<dynamic> ?? new List<dynamic>();
+    var expensesByType = ViewBag.ExpensesByType as List<dynamic> ?? new List<dynamic>();
+    var dailyStats = ViewBag.DailyStats as List<dynamic> ?? new List<dynamic>();
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">💰 Финансовые отчёты</h1>
+        <div>
+            <form id="pdfFormFinances" asp-action="ExportFinancePdf" method="post" style="display:inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="startDate" value="@startDate" />
+                <input type="hidden" name="endDate" value="@endDate" />
+                <button type="button" class="btn btn-outline-secondary me-2"
+                        onclick="openPdfModal('pdfFormFinances','Финансовые отчёты')">
+                    <i class="fas fa-file-pdf me-1"></i>Экспорт PDF
+                </button>
+            </form>
+            <a href="@Url.Action("Dashboard")" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Фильтр по дате -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Дата с</label>
+                    <input type="date" name="startDate" class="form-control" value="@startDate" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Дата по</label>
+                    <input type="date" name="endDate" class="form-control" value="@endDate" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">📊 Показать отчёт</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Карточки итогов -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-success h-100 shadow">
+                <div class="card-body">
+                    <h6 class="card-title">Доходы</h6>
+                    <h2 class="mb-0">@totalIncome.ToString("N0") сом</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-danger h-100 shadow">
+                <div class="card-body">
+                    <h6 class="card-title">Расходы</h6>
+                    <h2 class="mb-0">@totalExpenses.ToString("N0") сом</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-primary h-100 shadow">
+                <div class="card-body">
+                    <h6 class="card-title">Чистая прибыль</h6>
+                    <h2 class="mb-0">@netProfit.ToString("N0") сом</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Доходы по категориям -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">📈 Доходы по категориям</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="incomeChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Расходы по категориям -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">📉 Расходы по категориям</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="expenseChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ежедневная динамика -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">📊 Ежедневная динамика</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="dailyChart" height="300"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Доходы по категориям
+        const incomeCategories = @Html.Raw(Json.Serialize(incomeByType.Select(x => x.Category)));
+        const incomeValues = @Html.Raw(Json.Serialize(incomeByType.Select(x => x.Total)));
+
+        new Chart(document.getElementById('incomeChart'), {
+            type: 'pie',
+            data: {
+                labels: incomeCategories,
+                datasets: [{
+                    data: incomeValues,
+                    backgroundColor: ['#28a745', '#20c997', '#17a2b8', '#ffc107', '#6c757d']
+                }]
+            }
+        });
+
+        // Расходы по категориям
+        const expenseCategories = @Html.Raw(Json.Serialize(expensesByType.Select(x => x.Category)));
+        const expenseValues = @Html.Raw(Json.Serialize(expensesByType.Select(x => x.Total)));
+
+        new Chart(document.getElementById('expenseChart'), {
+            type: 'pie',
+            data: {
+                labels: expenseCategories,
+                datasets: [{
+                    data: expenseValues,
+                    backgroundColor: ['#dc3545', '#fd7e14', '#e83e8c', '#6f42c1', '#6610f2']
+                }]
+            }
+        });
+
+        // Ежедневная динамика
+        const dates = @Html.Raw(Json.Serialize(dailyStats.Select(x => x.Date.ToString("dd.MM"))));
+        const dailyIncome = @Html.Raw(Json.Serialize(dailyStats.Select(x => x.Income)));
+        const dailyExpense = @Html.Raw(Json.Serialize(dailyStats.Select(x => x.Expense)));
+
+        new Chart(document.getElementById('dailyChart'), {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [
+                    {
+                        label: 'Доходы',
+                        data: dailyIncome,
+                        borderColor: 'rgb(40, 167, 69)',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        fill: true
+                    },
+                    {
+                        label: 'Расходы',
+                        data: dailyExpense,
+                        borderColor: 'rgb(220, 53, 69)',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    </script>
+}

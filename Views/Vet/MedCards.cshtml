@@ -1,0 +1,278 @@
+@model List<VetClinicWeb.Models.Animal>
+@{
+    ViewData["Title"] = "Медицинские карты";
+
+    string[] grads = {
+        "linear-gradient(135deg,#1de9b6,#00b0ff)",
+        "linear-gradient(135deg,#a78bfa,#818cf8)",
+        "linear-gradient(135deg,#ffd166,#f0a500)",
+        "linear-gradient(135deg,#ff6b6b,#ee0979)",
+        "linear-gradient(135deg,#22c55e,#16a34a)",
+        "linear-gradient(135deg,#00b0ff,#0077b6)",
+    };
+    string Grad(string? n) => string.IsNullOrWhiteSpace(n)
+        ? grads[0] : grads[Math.Abs(n[0]) % grads.Length];
+    string Initials(string? n) {
+        if (string.IsNullOrWhiteSpace(n)) return "?";
+        var p = n.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[1][0]}" : n[..Math.Min(2,n.Length)];
+    }
+    string SpeciesIcon(string? s) => (s ?? "").ToLower() switch {
+        var x when x.Contains("кош") || x.Contains("кот") || x.Contains("cat") => "fa-cat",
+        var x when x.Contains("соб") || x.Contains("пёс") || x.Contains("dog") => "fa-dog",
+        var x when x.Contains("кро") || x.Contains("rabbit") => "fa-rabbit",
+        _ => "fa-paw"
+    };
+
+    var search = ViewBag.Search as string ?? "";
+}
+
+<!-- Заголовок -->
+<div class="mc-header">
+    <div>
+        <h2><i class="fas fa-notes-medical me-2"></i>Медицинские карты</h2>
+        <p>Все животные, которых вы принимали &nbsp;·&nbsp; Всего: <strong>@Model.Count</strong></p>
+    </div>
+</div>
+
+<!-- Поиск -->
+<form method="get" asp-action="MedCards" class="mc-search-wrap">
+    <div class="mc-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input name="search" value="@search"
+               placeholder="Поиск по кличке, виду, породе или хозяину..."
+               class="mc-search-input" autocomplete="off">
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            <a asp-action="MedCards" class="mc-search-clear" title="Сбросить">
+                <i class="fas fa-times"></i>
+            </a>
+        }
+        <button type="submit" class="mc-search-btn">Найти</button>
+    </div>
+</form>
+
+<!-- Сетка карточек -->
+@if (!Model.Any())
+{
+    <div class="mc-empty">
+        <i class="fas fa-notes-medical"></i>
+        <p>@(string.IsNullOrWhiteSpace(search) ? "У вас пока нет пациентов" : "Ничего не найдено")</p>
+        <small>@(string.IsNullOrWhiteSpace(search) ? "Когда клиенты запишутся к вам, их питомцы появятся здесь" : "Попробуйте изменить запрос")</small>
+    </div>
+}
+else
+{
+    <div class="mc-grid">
+        @foreach (var animal in Model)
+        {
+            var card     = animal.MedicalCard;
+            var records  = card?.MedicalRecords?.OrderByDescending(r => r.RecordDate).ToList() ?? new();
+            var vaccs    = card?.Vaccinations?.OrderByDescending(v => v.VaccinatedAt).ToList() ?? new();
+            var lastRec  = records.FirstOrDefault();
+            var lastVacc = vaccs.FirstOrDefault();
+
+            // Статус вакцинации
+            string vaccStatus = "none";
+            if (vaccs.Any())
+            {
+                bool overdue = vaccs.Any(v => v.NextDueDate.HasValue && v.NextDueDate.Value < DateTime.Today);
+                bool soon    = vaccs.Any(v => v.NextDueDate.HasValue
+                                           && v.NextDueDate.Value >= DateTime.Today
+                                           && (v.NextDueDate.Value - DateTime.Today).TotalDays <= 30);
+                vaccStatus = overdue ? "overdue" : (soon ? "soon" : "ok");
+            }
+
+            <div class="mc-card">
+                <!-- Шапка карточки -->
+                <div class="mc-card-top">
+                    <div class="mc-av" style="background:@Grad(animal.Name)">
+                        <i class="fas @SpeciesIcon(animal.Species)"></i>
+                    </div>
+                    <div class="mc-card-info">
+                        <div class="mc-animal-name">@animal.Name</div>
+                        <div class="mc-animal-meta">
+                            @animal.Species
+                            @if (!string.IsNullOrWhiteSpace(animal.Breed))
+                            { <span> · @animal.Breed</span> }
+                            @if (animal.Age.HasValue)
+                            { <span> · @animal.Age лет</span> }
+                        </div>
+                        <div class="mc-owner">
+                            <i class="fas fa-user"></i> @animal.Owner?.FullName
+                        </div>
+                    </div>
+                    <!-- Бейдж вакцинации -->
+                    @if (vaccStatus == "overdue")
+                    {
+                        <span class="mc-vacc-badge mc-vacc-red" title="Требуется ревакцинация">
+                            <i class="fas fa-syringe"></i> Просрочена
+                        </span>
+                    }
+                    else if (vaccStatus == "soon")
+                    {
+                        <span class="mc-vacc-badge mc-vacc-amber" title="Скоро ревакцинация">
+                            <i class="fas fa-syringe"></i> Скоро
+                        </span>
+                    }
+                    else if (vaccStatus == "ok")
+                    {
+                        <span class="mc-vacc-badge mc-vacc-green" title="Вакцинация актуальна">
+                            <i class="fas fa-shield-check"></i>
+                        </span>
+                    }
+                </div>
+
+                <!-- Статистика -->
+                <div class="mc-stats-row">
+                    <div class="mc-stat">
+                        <div class="mc-stat-val">@records.Count</div>
+                        <div class="mc-stat-lbl">Записей</div>
+                    </div>
+                    <div class="mc-stat">
+                        <div class="mc-stat-val">@vaccs.Count</div>
+                        <div class="mc-stat-lbl">Прививок</div>
+                    </div>
+                    <div class="mc-stat">
+                        <div class="mc-stat-val">
+                            @if (lastRec != null)
+                            { @lastRec.RecordDate.ToString("dd.MM") }
+                            else
+                            { <span style="color:#bbb;">—</span> }
+                        </div>
+                        <div class="mc-stat-lbl">Посл. осмотр</div>
+                    </div>
+                </div>
+
+                <!-- Последний диагноз -->
+                @if (lastRec != null && !string.IsNullOrWhiteSpace(lastRec.Diagnosis))
+                {
+                    <div class="mc-last-diag">
+                        <i class="fas fa-stethoscope me-1"></i>
+                        <span>@(lastRec.Diagnosis.Length > 60 ? lastRec.Diagnosis[..60] + "…" : lastRec.Diagnosis)</span>
+                    </div>
+                }
+                else if (!records.Any())
+                {
+                    <div class="mc-last-diag mc-no-rec">
+                        <i class="fas fa-file-medical me-1"></i> Записей в медкарте нет
+                    </div>
+                }
+
+                <!-- Кнопка -->
+                <a asp-action="AnimalMedCard" asp-route-id="@animal.Id" class="mc-open-btn">
+                    <i class="fas fa-folder-open me-2"></i>Открыть медкарту
+                </a>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .mc-header {
+        display:flex; align-items:center; justify-content:space-between;
+        margin-bottom:20px; flex-wrap:wrap; gap:12px;
+    }
+    .mc-header h2 { font-size:1.35rem; font-weight:800; color:#1a2332; margin:0; }
+    .mc-header p  { font-size:.83rem; color:#7a8899; margin:4px 0 0; }
+
+    .mc-search-wrap { margin-bottom:24px; }
+    .mc-search {
+        display:flex; align-items:center; gap:10px;
+        background:#fff; border:1.5px solid #e4eaf0;
+        border-radius:12px; padding:10px 16px;
+        box-shadow:0 2px 12px rgba(0,0,0,.05);
+        max-width:560px;
+    }
+    .mc-search i { color:#7a8899; font-size:.9rem; }
+    .mc-search-input {
+        flex:1; border:none; outline:none;
+        font-size:.9rem; color:#1a2332; background:transparent;
+    }
+    .mc-search-clear { color:#bbb; text-decoration:none; font-size:.85rem; }
+    .mc-search-clear:hover { color:#ff6b6b; }
+    .mc-search-btn {
+        background:linear-gradient(135deg,#1de9b6,#00b0ff);
+        color:#0f1b2d; border:none; border-radius:8px;
+        padding:6px 16px; font-size:.8rem; font-weight:700;
+        cursor:pointer; white-space:nowrap;
+    }
+
+    .mc-empty {
+        text-align:center; padding:60px 0; color:#7a8899;
+    }
+    .mc-empty i { font-size:3rem; opacity:.2; display:block; margin-bottom:16px; }
+    .mc-empty p { font-size:.95rem; margin:0; }
+    .mc-empty small { font-size:.78rem; opacity:.7; }
+
+    /* Сетка */
+    .mc-grid {
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+        gap:20px;
+    }
+    .mc-card {
+        background:#fff;
+        border-radius:16px;
+        padding:20px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        display:flex; flex-direction:column; gap:14px;
+        transition:transform .22s, box-shadow .22s;
+    }
+    .mc-card:hover { transform:translateY(-4px); box-shadow:0 8px 28px rgba(0,0,0,.12); }
+
+    .mc-card-top {
+        display:flex; align-items:flex-start; gap:12px; position:relative;
+    }
+    .mc-av {
+        width:48px; height:48px; border-radius:14px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.3rem; color:#fff;
+    }
+    .mc-card-info { flex:1; min-width:0; }
+    .mc-animal-name { font-size:1rem; font-weight:800; color:#1a2332; }
+    .mc-animal-meta { font-size:.75rem; color:#7a8899; margin-top:2px; }
+    .mc-owner { font-size:.74rem; color:#0090cc; margin-top:4px; }
+    .mc-owner i { margin-right:4px; }
+
+    .mc-vacc-badge {
+        font-size:.62rem; font-weight:700;
+        padding:3px 8px; border-radius:20px;
+        display:inline-flex; align-items:center; gap:4px;
+        flex-shrink:0; white-space:nowrap;
+    }
+    .mc-vacc-red   { background:#fee2e2; color:#dc2626; }
+    .mc-vacc-amber { background:#fff8e1; color:#b45309; }
+    .mc-vacc-green { background:#dcfce7; color:#15803d; font-size:.7rem; padding:4px 8px; }
+
+    .mc-stats-row {
+        display:flex; gap:0;
+        background:#f8fafc; border-radius:10px;
+        overflow:hidden;
+    }
+    .mc-stat {
+        flex:1; text-align:center; padding:10px 6px;
+        border-right:1px solid #e8edf2;
+    }
+    .mc-stat:last-child { border-right:none; }
+    .mc-stat-val { font-size:1.2rem; font-weight:800; color:#1a2332; }
+    .mc-stat-lbl { font-size:.65rem; color:#7a8899; margin-top:2px; text-transform:uppercase; letter-spacing:.5px; }
+
+    .mc-last-diag {
+        font-size:.78rem; color:#555;
+        background:#f8f0ff; border-left:3px solid #a78bfa;
+        padding:8px 10px; border-radius:0 8px 8px 0;
+    }
+    .mc-no-rec { background:#f8fafc; border-left-color:#dde; color:#aaa; font-style:italic; }
+
+    .mc-open-btn {
+        display:flex; align-items:center; justify-content:center;
+        background:linear-gradient(135deg,#1de9b6,#00b0ff);
+        color:#0f1b2d; font-weight:700; font-size:.82rem;
+        padding:10px; border-radius:10px; text-decoration:none;
+        transition:opacity .18s; margin-top:auto;
+    }
+    .mc-open-btn:hover { opacity:.88; color:#0f1b2d; }
+
+    @@media(max-width:600px) { .mc-grid { grid-template-columns:1fr; } }
+</style>

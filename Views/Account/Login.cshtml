@@ -1,0 +1,560 @@
+﻿@{
+    ViewData["Title"] = "Вход в систему";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Вход | Империя животных</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .circle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .circle1 {
+            width: 300px;
+            height: 300px;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .circle2 {
+            width: 500px;
+            height: 500px;
+            bottom: -150px;
+            right: -150px;
+            animation-delay: 5s;
+        }
+
+        .circle3 {
+            width: 200px;
+            height: 200px;
+            top: 50%;
+            left: 20%;
+            animation-delay: 10s;
+        }
+
+        .circle4 {
+            width: 150px;
+            height: 150px;
+            bottom: 20%;
+            right: 15%;
+            animation-delay: 2s;
+        }
+
+        .circle5 {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            right: -100px;
+            animation-delay: 7s;
+        }
+
+        @@keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+            }
+
+            25% {
+                transform: translateY(-20px) translateX(10px) rotate(5deg);
+            }
+
+            50% {
+                transform: translateY(10px) translateX(-15px) rotate(-3deg);
+            }
+
+            75% {
+                transform: translateY(-10px) translateX(20px) rotate(3deg);
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .login-wrapper {
+            display: flex;
+            background: white;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transition: transform 0.3s ease;
+        }
+
+            .login-wrapper:hover {
+                transform: translateY(-5px);
+            }
+
+        .brand-panel {
+            flex: 1;
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            padding: 50px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .brand-panel::before {
+                content: '';
+                position: absolute;
+                top: -50%;
+                left: -50%;
+                width: 200%;
+                height: 200%;
+                background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+                animation: shine 15s infinite;
+            }
+
+        @@keyframes shine {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .brand-logo {
+            font-size: 60px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-title {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-subtitle {
+            font-size: 18px;
+            opacity: 0.9;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-features {
+            list-style: none;
+            margin-top: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+            .brand-features li {
+                margin-bottom: 15px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 14px;
+            }
+
+            .brand-features i {
+                font-size: 18px;
+                opacity: 0.9;
+            }
+
+        .form-panel {
+            flex: 1;
+            padding: 60px 50px;
+            background: white;
+        }
+
+        .form-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+            .form-header h2 {
+                font-size: 28px;
+                font-weight: 700;
+                color: #1a1a2e;
+                margin-bottom: 10px;
+            }
+
+            .form-header p {
+                color: #666;
+                font-size: 14px;
+            }
+
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 8px;
+                font-weight: 500;
+                color: #333;
+                font-size: 14px;
+            }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+            .input-group i {
+                position: absolute;
+                left: 16px;
+                color: #2E8B57;
+                font-size: 18px;
+                z-index: 1;
+            }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px 14px 48px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+            .form-control:focus {
+                outline: none;
+                border-color: #2E8B57;
+                box-shadow: 0 0 0 4px rgba(46, 139, 86, 0.1);
+            }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(46, 139, 86, 0.3);
+            }
+
+            .btn-login:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+            .form-footer a {
+                color: #2E8B57;
+                text-decoration: none;
+                font-weight: 500;
+                transition: color 0.3s;
+            }
+
+                .form-footer a:hover {
+                    color: #3CB371;
+                    text-decoration: underline;
+                }
+
+        .error-message {
+            background: #fee2e2;
+            border-left: 4px solid #ef4444;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #dc2626;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .warning-message {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #856404;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #155724;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+            .checkbox-group input {
+                width: 18px;
+                height: 18px;
+                cursor: pointer;
+                accent-color: #2E8B57;
+            }
+
+            .checkbox-group label {
+                margin: 0;
+                cursor: pointer;
+                font-size: 14px;
+                color: #666;
+            }
+
+        .attempts-counter {
+            font-size: 12px;
+            color: #dc2626;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .attempts-counter i {
+                font-size: 12px;
+            }
+
+        @@media (max-width: 768px) {
+            .login-wrapper {
+                flex-direction: column;
+                border-radius: 30px;
+            }
+
+            .brand-panel {
+                padding: 40px;
+                text-align: center;
+            }
+
+            .form-panel {
+                padding: 40px 30px;
+            }
+
+            .brand-features {
+                display: none;
+            }
+
+            .brand-title {
+                font-size: 28px;
+            }
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-wrapper {
+            animation: fadeInUp 0.6s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="circle circle1"></div>
+        <div class="circle circle2"></div>
+        <div class="circle circle3"></div>
+        <div class="circle circle4"></div>
+        <div class="circle circle5"></div>
+    </div>
+
+    <div class="container">
+        <div class="login-wrapper">
+            <div class="brand-panel">
+                <div class="brand-logo">
+                    <i class="fas fa-paw"></i>
+                </div>
+                <h1 class="brand-title">Империя животных</h1>
+                <p class="brand-subtitle">
+                    Забота о ваших питомцах — наша главная миссия
+                </p>
+                <ul class="brand-features">
+                    <li><i class="fas fa-check-circle"></i> Запись к ветеринару онлайн</li>
+                    <li><i class="fas fa-check-circle"></i> Медицинские карты пациентов</li>
+                    <li><i class="fas fa-check-circle"></i> Волонтёрская помощь животным</li>
+                    <li><i class="fas fa-check-circle"></i> Современное оборудование</li>
+                </ul>
+            </div>
+
+            <div class="form-panel">
+                <div class="form-header">
+                    <h2>Добро пожаловать!</h2>
+                    <p>Войдите в свой аккаунт</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(ViewBag.Success))
+                {
+                    <div class="success-message">
+                        <i class="fas fa-check-circle"></i>
+                        <span>@ViewBag.Success</span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(ViewBag.Error))
+                {
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>@ViewBag.Error</span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(ViewBag.Warning))
+                {
+                    <div class="warning-message">
+                        <i class="fas fa-clock"></i>
+                        <span>@ViewBag.Warning</span>
+                    </div>
+                }
+
+                <form method="post" id="loginForm">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <div class="input-group">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" name="email" class="form-control" id="email" placeholder="example@mail.ru" required autocomplete="email" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" name="password" class="form-control" id="password" placeholder="••••••••" required autocomplete="current-password" />
+                            <i class="fas fa-eye" style="left: auto; right: 16px; cursor: pointer; position: absolute;" onclick="togglePassword()"></i>
+                        </div>
+                        @if (ViewBag.RemainingAttempts != null && (int)ViewBag.RemainingAttempts > 0 && (int)ViewBag.RemainingAttempts < 5)
+                        {
+                            <div class="attempts-counter">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>Осталось попыток: <strong>@ViewBag.RemainingAttempts</strong> из 5</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" name="rememberMe" id="rememberMe" />
+                        <label for="rememberMe">Запомнить меня</label>
+                    </div>
+
+                    <div class="text-center mt-3">
+    <a href="@Url.Action("ForgotPassword")">Забыли пароль?</a>
+</div>
+                    <button type="submit" class="btn-login" id="submitBtn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Войти в систему
+                    </button>
+                </form>
+
+                <div class="form-footer">
+                    <p>Нет аккаунта? <a asp-action="Register">Создать аккаунт</a></p>
+                    <p style="margin-top: 10px; font-size: 12px;">
+                        <i class="fas fa-shield-alt"></i> Ваши данные защищены
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword() {
+            var passwordInput = document.getElementById('password');
+            var eyeIcon = event.target;
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        // Блокировка кнопки при отправке (предотвращает двойную отправку)
+        document.getElementById('loginForm').addEventListener('submit', function() {
+            var submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Вход...';
+        });
+    </script>
+</body>
+</html>

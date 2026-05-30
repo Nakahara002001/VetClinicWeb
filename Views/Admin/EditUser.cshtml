@@ -1,0 +1,94 @@
+﻿@model VetClinicWeb.Models.User
+@{
+    ViewData["Title"] = "Редактирование пользователя";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">✏️ Редактирование пользователя</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            ✅ @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            ⚠️ @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="EditUser" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Скрытые поля -->
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="mb-3">
+                            <label asp-for="FullName" class="form-label">ФИО *</label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label">Email *</label>
+                            <input asp-for="Email" class="form-control" type="email" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Phone" class="form-label">Телефон</label>
+                            <input asp-for="Phone" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Role" class="form-label">Роль *</label>
+                            <select asp-for="Role" class="form-select" id="RoleSelect">
+                                <option value="Client">Клиент</option>
+                                <option value="Vet">Ветеринар</option>
+                                <option value="Volunteer">Волонтёр</option>
+                                <option value="Admin">Администратор</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="specializationDiv" style="display: @(Model.Role == "Vet" ? "block" : "none")">
+                            <label asp-for="Specialization" class="form-label">Специализация</label>
+                            <input asp-for="Specialization" class="form-control" placeholder="Например: Хирург, Терапевт..." />
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label">Активен</label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Users")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('RoleSelect').addEventListener('change', function() {
+            var div = document.getElementById('specializationDiv');
+            if (div) {
+                div.style.display = this.value === 'Vet' ? 'block' : 'none';
+            }
+        });
+    </script>
+}

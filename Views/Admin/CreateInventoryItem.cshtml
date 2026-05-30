@@ -1,0 +1,80 @@
+@{
+    ViewData["Title"] = "Добавить позицию склада";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+
+            <div class="d-flex align-items-center gap-2 pt-3 pb-2 mb-3 border-bottom">
+                <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary btn-sm">← Назад</a>
+                <h1 class="h4 mb-0">➕ Добавление позиции на склад</h1>
+            </div>
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    ⚠️ @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="CreateInventoryItem" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Наименование <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required
+                                   placeholder="Например: Ампициллин 1г" autofocus />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Единица измерения <span class="text-danger">*</span></label>
+                            <input type="text" name="unit" class="form-control" required
+                                   list="unitSuggestions" placeholder="шт, мл, кг, таб..." />
+                            <datalist id="unitSuggestions">
+                                <option value="шт" />
+                                <option value="уп" />
+                                <option value="таб" />
+                                <option value="мл" />
+                                <option value="л" />
+                                <option value="г" />
+                                <option value="кг" />
+                                <option value="фл" />
+                            </datalist>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Начальный остаток</label>
+                                <input type="number" name="quantity" class="form-control"
+                                       min="0" step="0.01" value="0" />
+                                <small class="text-muted">Будет записан как «Начальный остаток»</small>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Минимальный остаток</label>
+                                <input type="number" name="minQuantity" class="form-control"
+                                       min="0" step="0.01" value="0" />
+                                <small class="text-muted">Порог для предупреждения</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Срок годности <span class="text-muted fw-normal">(необязательно)</span></label>
+                            <input type="date" name="expiryDate" class="form-control" />
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="@Url.Action("Inventory")" class="btn btn-outline-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-success">✅ Добавить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

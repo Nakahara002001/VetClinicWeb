@@ -1,0 +1,87 @@
+﻿@{
+    ViewData["Title"] = "Добавление пользователя";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">➕ Добавление нового пользователя</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                ⚠️ @TempData["Error"]
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                    }
+
+                    <form asp-action="CreateUser" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">ФИО *</label>
+                            <input type="text" name="fullName" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email *</label>
+                            <input type="email" name="email" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Телефон</label>
+                            <input type="text" name="phone" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Пароль *</label>
+                            <input type="password" name="password" class="form-control" required />
+                            <small class="text-muted">Минимум 4 символа</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Роль *</label>
+                            <select name="role" class="form-select" id="RoleSelect">
+                                <option value="Client">Клиент</option>
+                                <option value="Vet">Ветеринар</option>
+                                <option value="Volunteer">Волонтёр</option>
+                                <option value="Admin">Администратор</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="specializationDiv" style="display: none">
+                            <label class="form-label">Специализация</label>
+                            <input type="text" name="specialization" class="form-control" placeholder="Например: Хирург, Терапевт..." />
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" name="isActive" class="form-check-input" value="true" checked />
+                            <input type="hidden" name="isActive" value="false" />
+                            <label class="form-check-label">Активен</label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Users")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-success">✅ Создать</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+        <script>
+            document.getElementById('RoleSelect').addEventListener('change', function() {
+                var div = document.getElementById('specializationDiv');
+                if (div) {
+                    div.style.display = this.value === 'Vet' ? 'block' : 'none';
+                }
+            });
+        </script>
+}

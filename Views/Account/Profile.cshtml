@@ -1,0 +1,429 @@
+@model VetClinicWeb.Models.User
+@{
+    ViewData["Title"] = "Мой профиль";
+
+    // Цвета по роли
+    string roleGrad = Model.Role switch {
+        "Client"    => "linear-gradient(135deg,#ff6b6b,#ffd166)",
+        "Admin"     => "linear-gradient(135deg,#a78bfa,#818cf8)",
+        "Volunteer" => "linear-gradient(135deg,#22c55e,#16a34a)",
+        _           => "linear-gradient(135deg,#6b7280,#4b5563)"
+    };
+    string roleAccent = Model.Role switch {
+        "Client"    => "#ff6b6b",
+        "Admin"     => "#a78bfa",
+        "Volunteer" => "#22c55e",
+        _           => "#6b7280"
+    };
+    string roleAccentLight = Model.Role switch {
+        "Client"    => "#fff5f5",
+        "Admin"     => "#f5f3ff",
+        "Volunteer" => "#f0fdf4",
+        _           => "#f0f4f8"
+    };
+    string roleName = Model.Role switch {
+        "Client"    => "Владелец питомца",
+        "Admin"     => "Администратор",
+        "Volunteer" => "Волонтёр",
+        _           => Model.Role
+    };
+    string roleIcon = Model.Role switch {
+        "Client"    => "fa-heart",
+        "Admin"     => "fa-shield-halved",
+        "Volunteer" => "fa-hands-helping",
+        _           => "fa-user"
+    };
+
+    // Инициалы
+    var nameParts = Model.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    string initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[1][0]}"
+        : Model.FullName.Length >= 2 ? Model.FullName[..2] : (Model.FullName.Length > 0 ? Model.FullName : "?");
+    initials = initials.ToUpper();
+
+    // Лейаут по роли
+    Layout = Model.Role switch {
+        "Client" => "~/Views/Shared/_ClientLayout.cshtml",
+        _        => "~/Views/Shared/_Layout.cshtml"
+    };
+}
+
+@if (!string.IsNullOrEmpty(ViewBag.Success as string))
+{
+    <div class="pf-toast pf-toast-ok">
+        <i class="fas fa-circle-check me-2"></i>@ViewBag.Success
+        <button onclick="this.parentElement.remove()" class="pf-toast-close">×</button>
+    </div>
+}
+@if (!string.IsNullOrEmpty(ViewBag.Error as string))
+{
+    <div class="pf-toast pf-toast-err">
+        <i class="fas fa-triangle-exclamation me-2"></i>@ViewBag.Error
+        <button onclick="this.parentElement.remove()" class="pf-toast-close">×</button>
+    </div>
+}
+
+<div class="pf-wrap">
+
+    <!-- ══ ЛЕВАЯ КОЛОНКА: КАРТОЧКА ПОЛЬЗОВАТЕЛЯ ══ -->
+    <div class="pf-side">
+
+        <!-- Аватар -->
+        <div class="pf-avatar-card">
+            <div class="pf-av-circle" style="background:@roleGrad;">
+                @initials
+            </div>
+            <h3 class="pf-name">@Model.FullName</h3>
+            <span class="pf-role-badge" style="background:@roleAccentLight;color:@roleAccent;">
+                <i class="fas @roleIcon me-1"></i>@roleName
+            </span>
+
+            <div class="pf-contacts">
+                <div class="pf-contact-item">
+                    <div class="pf-ci-icon" style="background:@roleAccentLight;color:@roleAccent;">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="pf-ci-text">
+                        <div class="pf-ci-label">Email</div>
+                        <div class="pf-ci-val">@Model.Email</div>
+                    </div>
+                </div>
+                <div class="pf-contact-item">
+                    <div class="pf-ci-icon" style="background:@roleAccentLight;color:@roleAccent;">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="pf-ci-text">
+                        <div class="pf-ci-label">Телефон</div>
+                        <div class="pf-ci-val">
+                            @(string.IsNullOrWhiteSpace(Model.Phone) ? "Не указан" : Model.Phone)
+                        </div>
+                    </div>
+                </div>
+                <div class="pf-contact-item">
+                    <div class="pf-ci-icon" style="background:@roleAccentLight;color:@roleAccent;">
+                        <i class="fas fa-calendar-days"></i>
+                    </div>
+                    <div class="pf-ci-text">
+                        <div class="pf-ci-label">В системе с</div>
+                        <div class="pf-ci-val">@Model.CreatedAt.ToString("dd.MM.yyyy")</div>
+                    </div>
+                </div>
+                <div class="pf-contact-item">
+                    <div class="pf-ci-icon" style="background:#f0fdf4;color:#15803d;">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+                    <div class="pf-ci-text">
+                        <div class="pf-ci-label">Статус</div>
+                        <div class="pf-ci-val" style="color:#15803d;font-weight:700;">Активен</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══ ПРАВАЯ КОЛОНКА: ФОРМЫ ══ -->
+    <div class="pf-main">
+
+        <!-- Личные данные -->
+        <div class="pf-card">
+            <div class="pf-card-head" style="border-left:4px solid @roleAccent;">
+                <div class="pf-card-icon" style="background:@roleAccentLight;color:@roleAccent;">
+                    <i class="fas fa-pen-to-square"></i>
+                </div>
+                <div>
+                    <div class="pf-card-title">Личные данные</div>
+                    <div class="pf-card-sub">Редактирование основной информации</div>
+                </div>
+            </div>
+            <div class="pf-card-body">
+                <form method="post" asp-action="Profile">
+                    @Html.AntiForgeryToken()
+                    <div class="pf-grid">
+                        <div class="pf-field">
+                            <label class="pf-label">ФИО <span class="pf-req">*</span></label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-user pf-input-icon" style="color:@roleAccent;"></i>
+                                <input type="text" name="fullName" class="pf-input"
+                                       value="@Model.FullName" required minlength="3"
+                                       placeholder="Иванов Иван Иванович" />
+                            </div>
+                        </div>
+                        <div class="pf-field">
+                            <label class="pf-label">Email <span class="pf-req">*</span></label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-envelope pf-input-icon" style="color:@roleAccent;"></i>
+                                <input type="email" name="email" class="pf-input"
+                                       value="@Model.Email" required
+                                       placeholder="example@mail.ru" />
+                            </div>
+                        </div>
+                        <div class="pf-field">
+                            <label class="pf-label">Телефон</label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-phone pf-input-icon" style="color:@roleAccent;"></i>
+                                <input type="tel" name="phone" class="pf-input"
+                                       value="@Model.Phone"
+                                       placeholder="+996 700 000000" />
+                            </div>
+                        </div>
+                        <div class="pf-field">
+                            <label class="pf-label">Роль</label>
+                            <div class="pf-input-wrap">
+                                <i class="fas @roleIcon pf-input-icon" style="color:@roleAccent;"></i>
+                                <input type="text" class="pf-input pf-input-disabled"
+                                       value="@roleName" disabled />
+                            </div>
+                            <div class="pf-hint">Роль назначает администратор</div>
+                        </div>
+                    </div>
+                    <div class="pf-form-footer">
+                        <button type="submit" class="pf-save-btn" style="background:@roleGrad;">
+                            <i class="fas fa-floppy-disk me-2"></i>Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Смена пароля -->
+        <div class="pf-card">
+            <div class="pf-card-head" style="border-left:4px solid #f59e0b;">
+                <div class="pf-card-icon" style="background:#fffbeb;color:#b45309;">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <div>
+                    <div class="pf-card-title">Изменить пароль</div>
+                    <div class="pf-card-sub">Рекомендуем использовать надёжный пароль</div>
+                </div>
+            </div>
+            <div class="pf-card-body">
+                <form method="post" asp-action="ChangePassword">
+                    @Html.AntiForgeryToken()
+                    <div class="pf-grid">
+                        <div class="pf-field pf-field-full">
+                            <label class="pf-label">Текущий пароль <span class="pf-req">*</span></label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-lock pf-input-icon" style="color:#f59e0b;"></i>
+                                <input type="password" name="currentPassword" id="curPw"
+                                       class="pf-input pf-pw" required
+                                       placeholder="Введите текущий пароль" />
+                                <button type="button" class="pf-eye" onclick="togglePw('curPw',this)" tabindex="-1">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pf-field">
+                            <label class="pf-label">Новый пароль <span class="pf-req">*</span></label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-key pf-input-icon" style="color:#f59e0b;"></i>
+                                <input type="password" name="newPassword" id="newPw"
+                                       class="pf-input pf-pw" required minlength="4"
+                                       placeholder="Минимум 4 символа"
+                                       oninput="checkPw()" />
+                                <button type="button" class="pf-eye" onclick="togglePw('newPw',this)" tabindex="-1">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pf-field">
+                            <label class="pf-label">Подтверждение <span class="pf-req">*</span></label>
+                            <div class="pf-input-wrap">
+                                <i class="fas fa-key pf-input-icon" style="color:#f59e0b;"></i>
+                                <input type="password" name="confirmPassword" id="confPw"
+                                       class="pf-input pf-pw" required minlength="4"
+                                       placeholder="Повторите новый пароль"
+                                       oninput="checkPw()" />
+                                <button type="button" class="pf-eye" onclick="togglePw('confPw',this)" tabindex="-1">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div id="pwMsg" class="pf-pw-msg"></div>
+                        </div>
+                    </div>
+                    <div class="pf-form-footer">
+                        <button type="submit" id="pwBtn" class="pf-save-btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+                            <i class="fas fa-key me-2"></i>Изменить пароль
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* ── ОБЁРТКА ─────────────────────────────────── */
+    .pf-wrap {
+        display:grid;
+        grid-template-columns:280px 1fr;
+        gap:22px;
+        align-items:start;
+    }
+
+    /* ── ТОСТЫ ───────────────────────────────────── */
+    .pf-toast {
+        display:flex; align-items:center; gap:10px;
+        padding:13px 18px; border-radius:12px;
+        font-size:.85rem; font-weight:600;
+        margin-bottom:18px; position:relative;
+    }
+    .pf-toast-ok  { background:#f0fdf4; color:#15803d; border:1.5px solid #bbf7d0; }
+    .pf-toast-err { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+    .pf-toast-close {
+        margin-left:auto; background:none; border:none;
+        font-size:1.1rem; cursor:pointer; color:inherit; opacity:.6;
+        line-height:1;
+    }
+
+    /* ── ЛЕВАЯ: АВАТАР-КАРТОЧКА ──────────────────── */
+    .pf-avatar-card {
+        background:#fff; border-radius:20px;
+        padding:28px 22px;
+        box-shadow:0 2px 20px rgba(0,0,0,.08);
+        text-align:center;
+    }
+    .pf-av-circle {
+        width:88px; height:88px; border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.9rem; font-weight:800; color:#0f1b2d;
+        margin:0 auto 16px;
+        box-shadow:0 4px 16px rgba(0,0,0,.15);
+    }
+    .pf-name {
+        font-size:1.05rem; font-weight:800; color:#1a2332;
+        margin:0 0 10px;
+    }
+    .pf-role-badge {
+        display:inline-flex; align-items:center;
+        font-size:.75rem; font-weight:700;
+        padding:5px 14px; border-radius:20px;
+        margin-bottom:22px;
+    }
+
+    /* Контакты */
+    .pf-contacts {
+        text-align:left; display:flex; flex-direction:column; gap:10px;
+        border-top:1px solid #e8edf2; padding-top:18px;
+    }
+    .pf-contact-item {
+        display:flex; align-items:center; gap:10px;
+    }
+    .pf-ci-icon {
+        width:34px; height:34px; border-radius:9px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:.8rem;
+    }
+    .pf-ci-label { font-size:.65rem; color:#9ca3af; text-transform:uppercase; letter-spacing:.5px; }
+    .pf-ci-val   { font-size:.82rem; font-weight:600; color:#1a2332; word-break:break-all; }
+
+    /* ── ПРАВАЯ: ФОРМЫ ───────────────────────────── */
+    .pf-main { display:flex; flex-direction:column; gap:20px; }
+
+    .pf-card {
+        background:#fff; border-radius:16px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        overflow:hidden;
+    }
+    .pf-card-head {
+        display:flex; align-items:center; gap:14px;
+        padding:16px 22px;
+        background:#fafbfc; border-bottom:1px solid #e8edf2;
+    }
+    .pf-card-icon {
+        width:40px; height:40px; border-radius:11px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:.95rem;
+    }
+    .pf-card-title { font-size:.92rem; font-weight:800; color:#1a2332; }
+    .pf-card-sub   { font-size:.72rem; color:#7a8899; margin-top:2px; }
+
+    .pf-card-body { padding:24px; }
+
+    /* Сетка полей */
+    .pf-grid {
+        display:grid; grid-template-columns:1fr 1fr; gap:16px;
+    }
+    .pf-field-full { grid-column:span 2; }
+
+    .pf-field { display:flex; flex-direction:column; gap:6px; }
+    .pf-label { font-size:.78rem; font-weight:700; color:#374151; }
+    .pf-req   { color:#ef4444; }
+    .pf-hint  { font-size:.7rem; color:#9ca3af; margin-top:2px; }
+
+    .pf-input-wrap { position:relative; display:flex; align-items:center; }
+    .pf-input-icon {
+        position:absolute; left:13px; z-index:5;
+        font-size:.82rem; pointer-events:none;
+    }
+    .pf-input {
+        width:100%; border:1.5px solid #e4eaf0;
+        border-radius:10px; padding:10px 13px 10px 36px;
+        font-size:.85rem; color:#1a2332;
+        background:#fff; outline:none;
+        font-family:inherit; transition:border-color .18s;
+    }
+    .pf-input:focus { border-color:var(--accent,#ff6b6b); box-shadow:0 0 0 3px rgba(255,107,107,.1); }
+    .pf-input-disabled { background:#f8fafc; color:#9ca3af; cursor:not-allowed; }
+    .pf-pw { padding-right:42px; }
+
+    .pf-eye {
+        position:absolute; right:11px; z-index:5;
+        background:none; border:none; cursor:pointer;
+        color:#9ca3af; font-size:.82rem; padding:4px;
+        transition:color .15s;
+    }
+    .pf-eye:hover { color:#374151; }
+
+    .pf-pw-msg { font-size:.75rem; min-height:20px; margin-top:2px; }
+
+    .pf-form-footer { margin-top:20px; }
+    .pf-save-btn {
+        display:inline-flex; align-items:center;
+        color:#0f1b2d; font-size:.85rem; font-weight:700;
+        padding:11px 26px; border-radius:11px; border:none;
+        cursor:pointer; transition:opacity .18s;
+    }
+    .pf-save-btn:hover { opacity:.88; }
+
+    @@media(max-width:900px) {
+        .pf-wrap { grid-template-columns:1fr; }
+        .pf-avatar-card { display:flex; flex-wrap:wrap; align-items:center; gap:20px; text-align:left; }
+        .pf-av-circle { margin:0; flex-shrink:0; }
+    }
+    @@media(max-width:600px) {
+        .pf-grid { grid-template-columns:1fr; }
+        .pf-field-full { grid-column:span 1; }
+    }
+</style>
+
+@section Scripts {
+<script>
+function togglePw(id, btn) {
+    var f = document.getElementById(id);
+    var icon = btn.querySelector('i');
+    if (f.type === 'password') {
+        f.type = 'text';
+        icon.classList.replace('fa-eye','fa-eye-slash');
+    } else {
+        f.type = 'password';
+        icon.classList.replace('fa-eye-slash','fa-eye');
+    }
+}
+function checkPw() {
+    var np  = document.getElementById('newPw').value;
+    var cp  = document.getElementById('confPw').value;
+    var msg = document.getElementById('pwMsg');
+    var btn = document.getElementById('pwBtn');
+    if (!cp) { msg.innerHTML = ''; return; }
+    if (np === cp) {
+        msg.innerHTML = '<span style="color:#15803d;"><i class="fas fa-check me-1"></i>Пароли совпадают</span>';
+        btn.disabled = false;
+    } else {
+        msg.innerHTML = '<span style="color:#dc2626;"><i class="fas fa-times me-1"></i>Пароли не совпадают</span>';
+        btn.disabled = true;
+    }
+}
+</script>
+}

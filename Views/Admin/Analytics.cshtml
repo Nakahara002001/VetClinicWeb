@@ -1,0 +1,209 @@
+﻿@model VetClinicWeb.Models.ViewModels.AnalyticsViewModel
+@{
+    ViewData["Title"] = "Аналитика";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    // Сериализуем данные для JavaScript
+    var services = Model.PopularServices.Take(5).Select(s => s.ServiceName).ToList();
+    var servicesCount = Model.PopularServices.Take(5).Select(s => s.Count).ToList();
+
+    // Перевод статусов в русский (БД хранит смесь английских и русских значений)
+    static string ToRuStatus(string? s) => s switch {
+        "waiting"     or "Ожидание"   => "Ожидание",
+        "in_progress" or "В процессе" => "В процессе",
+        "completed"   or "Завершён"   => "Завершён",
+        "cancelled"   or "Отменён"    => "Отменён",
+        _ => s ?? "Другое"
+    };
+
+    // Группируем по русскому названию, суммируя дубли (на случай смешанных значений)
+    var statusGroups = Model.AppointmentsByStatus
+        .GroupBy(s => ToRuStatus(s.Status))
+        .Select(g => new { Status = g.Key, Count = g.Sum(x => x.Count) })
+        .OrderBy(g => g.Status)
+        .ToList();
+
+    var statuses      = statusGroups.Select(g => g.Status).ToList();
+    var statusCounts  = statusGroups.Select(g => g.Count).ToList();
+
+    var months = Model.MonthlyStats.Select(m => m.Month).ToList();
+    var appointmentsData = Model.MonthlyStats.Select(m => m.AppointmentsCount).ToList();
+    var revenueData = Model.MonthlyStats.Select(m => m.Revenue).ToList();
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">📊 Аналитика клиники</h1>
+        <div>
+            <a href="@Url.Action("AppointmentsReport")" class="btn btn-primary me-2">📋 Отчет по приемам</a>
+            <a href="@Url.Action("FinanceReport")" class="btn btn-success me-2">💰 Финансовый отчет</a>
+            <a href="@Url.Action("Dashboard")" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Карточки статистики -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-primary shadow">
+                <div class="card-body">
+                    <h5 class="card-title">📅 Всего приемов</h5>
+                    <h2 class="mb-0">@Model.TotalAppointments</h2>
+                    <small>За месяц: @Model.AppointmentsThisMonth</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-success shadow">
+                <div class="card-body">
+                    <h5 class="card-title">🐾 Спасенные животные</h5>
+                    <h2 class="mb-0">@Model.RescuedAnimals</h2>
+                    <small>Усыновлено: @Model.AdoptedAnimals</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-info shadow">
+                <div class="card-body">
+                    <h5 class="card-title">✅ Активные задачи</h5>
+                    <h2 class="mb-0">@Model.ActiveTasks</h2>
+                    <small>Волонтерские задачи</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Графики и диаграммы -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">⭐ Популярные услуги</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="popularServicesChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">📊 Статусы приемов</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">📈 Динамика по месяцам</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Популярные услуги
+        const services = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(services));
+        const servicesCount = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(servicesCount));
+
+        if (services.length > 0) {
+            const popularServicesCtx = document.getElementById('popularServicesChart').getContext('2d');
+            new Chart(popularServicesCtx, {
+                type: 'bar',
+                data: {
+                    labels: services,
+                    datasets: [{
+                        label: 'Количество',
+                        data: servicesCount,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        // Статусы приемов
+        const statuses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statuses));
+        const statusCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusCounts));
+
+        if (statuses.length > 0) {
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: statuses,
+                    datasets: [{
+                        data: statusCounts,
+                        backgroundColor: ['#ffc107', '#17a2b8', '#28a745', '#dc3545', '#6c757d', '#007bff']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // Месячная динамика
+        const months = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(months));
+        const appointmentsData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(appointmentsData));
+        const revenueData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(revenueData));
+
+        if (months.length > 0) {
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'Количество приёмов',
+                            data: appointmentsData,
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        title: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Количество приёмов' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

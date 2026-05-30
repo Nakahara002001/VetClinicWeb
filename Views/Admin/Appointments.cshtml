@@ -1,0 +1,257 @@
+@model List<VetClinicWeb.Models.Appointment>
+@{
+    ViewData["Title"] = "Управление записями";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var selectedStatus = ViewBag.SelectedStatus as string;
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+
+    // Перевод статуса в русский (БД хранит смесь английских и русских значений)
+    string StatusRu(string? s) => s switch {
+        "waiting"     or "Ожидание"    => "Ожидание",
+        "in_progress" or "В процессе"  => "В процессе",
+        "completed"   or "Завершён"    => "Завершён",
+        "cancelled"   or "Отменён"     => "Отменён",
+        _ => s ?? "—"
+    };
+    string StatusCss(string? s) => s switch {
+        "waiting"     or "Ожидание"    => "warning",
+        "in_progress" or "В процессе"  => "info",
+        "completed"   or "Завершён"    => "success",
+        "cancelled"   or "Отменён"     => "danger",
+        _ => "secondary"
+    };
+    bool IsFinal(string? s) =>
+        s == "Отменён" || s == "cancelled" || s == "Завершён" || s == "completed";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">📅 Управление записями</h1>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("ConflictingAppointments")" class="btn btn-outline-warning">
+                <i class="fas fa-exclamation-triangle me-1"></i>Конфликты расписания
+            </a>
+            <a href="@Url.Action("CreateAppointment")" class="btn btn-success">
+                ➕ Создать запись
+            </a>
+            <a href="@Url.Action("Dashboard")" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3" id="filterForm">
+                <div class="col-md-3">
+                    <label class="form-label">Статус</label>
+                    <select name="status" class="form-select">
+                        <option value="All" selected="@(selectedStatus == null || selectedStatus == "All")">Все</option>
+                        <option value="Ожидание" selected="@(selectedStatus == "Ожидание")">Ожидание</option>
+                        <option value="В процессе" selected="@(selectedStatus == "В процессе")">В процессе</option>
+                        <option value="Завершён" selected="@(selectedStatus == "Завершён")">Завершён</option>
+                        <option value="Отменён" selected="@(selectedStatus == "Отменён")">Отменён</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Дата с</label>
+                    <input type="date" name="from" class="form-control" value="@fromDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Дата по</label>
+                    <input type="date" name="to" class="form-control" value="@toDate" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary">🔍 Применить фильтр</button>
+                    <a href="@Url.Action("Appointments")" class="btn btn-secondary">🔄 Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Информация о текущем фильтре -->
+    <div class="mb-3">
+        @if (selectedStatus != null && selectedStatus != "All")
+        {
+            <span class="badge bg-info me-2">Статус: @selectedStatus</span>
+        }
+        @if (!string.IsNullOrEmpty(fromDate))
+        {
+            <span class="badge bg-info me-2">С: @fromDate</span>
+        }
+        @if (!string.IsNullOrEmpty(toDate))
+        {
+            <span class="badge bg-info me-2">По: @toDate</span>
+        }
+        @if ((selectedStatus == null || selectedStatus == "All") && string.IsNullOrEmpty(fromDate) && string.IsNullOrEmpty(toDate))
+        {
+            <span class="badge bg-secondary">Все записи (без фильтра)</span>
+        }
+        <span class="badge bg-primary ms-2">Всего записей: @Model.Count</span>
+    </div>
+
+    <!-- Таблица записей -->
+    <div class="card shadow">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Дата и время</th>
+                            <th>Животное</th>
+                            <th>Владелец</th>
+                            <th>Услуга</th>
+                            <th>Врач</th>
+                            <th>Статус</th>
+                            <th>Сумма / Предоплата</th>
+                            <th style="width: 160px">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var apt in Model)
+                            {
+                                var statusClass = StatusCss(apt.Status);
+                                var statusRu    = StatusRu(apt.Status);
+
+                                <tr class="@(apt.Status == "Отменён" || apt.Status == "cancelled" ? "table-muted" : "")">
+                                    <td>
+                                        <strong>@apt.AppointDate.ToString("dd.MM.yyyy")</strong>
+                                        <br />
+                                        <small class="text-muted">@apt.AppointDate.ToString("HH:mm")</small>
+                                    </td>
+                                    <td>
+                                        @if (apt.Animal != null)
+                                        {
+                                            <span>🐾 @apt.Animal.Name</span>
+                                            if (!string.IsNullOrEmpty(apt.Animal.Breed))
+                                            {
+                                                <br />
+                                                <small class="text-muted">@apt.Animal.Breed</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (apt.Client != null)
+                                        {
+                                            <span>👤 @apt.Client.FullName</span>
+                                            if (!string.IsNullOrEmpty(apt.Client.Phone))
+                                            {
+                                                <br />
+                                                <small class="text-muted">📞 @apt.Client.Phone</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (apt.Service != null)
+                                        {
+                                            <span>@apt.Service.Name</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (apt.Vet != null)
+                                        {
+                                            <span>👨‍⚕️ @apt.Vet.FullName</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Не назначен</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@statusClass">@statusRu</span>
+                                    </td>
+                                    <td>
+                                        <strong>@(apt.TotalCost?.ToString("N0") ?? "0") сом</strong>
+                                        @if (apt.PrepaymentAmount > 0)
+                                        {
+                                            <br />
+                                            <span style="font-size:.72rem;color:#7c3aed;font-weight:700;">
+                                                💳 предоп.: @apt.PrepaymentAmount.ToString("N0") сом
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="@Url.Action("EditAppointment", new { id = apt.Id })" class="btn btn-warning" title="Редактировать">
+                                                ✏️
+                                            </a>
+
+                                            @if (!IsFinal(apt.Status))
+                                            {
+                                                <form asp-action="CancelAppointment" asp-route-id="@apt.Id" method="post" style="display:inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-info" title="Отменить запись" onclick="return confirm('Отменить запись?')">
+                                                        ❌
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            <form asp-action="DeleteAppointment" asp-route-id="@apt.Id" method="post" style="display:inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-danger" title="Удалить запись" onclick="return confirm('Удалить запись? Это действие нельзя отменить!')">
+                                                    🗑️
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <i class="fas fa-info-circle"></i> Записи не найдены
+                                    <br />
+                                    <small class="text-muted">Попробуйте изменить параметры фильтрации или создайте новую запись</small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .badge {
+        font-size: 0.85rem;
+        padding: 5px 10px;
+    }
+
+    .table-muted {
+        opacity: 0.7;
+        background-color: #f8f9fa;
+    }
+
+    .btn-group .btn {
+        margin-right: 3px;
+    }
+
+        .btn-group .btn:last-child {
+            margin-right: 0;
+        }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f5f5f5;
+    }
+</style>

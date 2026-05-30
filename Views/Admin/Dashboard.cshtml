@@ -1,0 +1,292 @@
+@using VetClinicWeb.Models.ViewModels
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Панель администратора";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<!-- Заголовок страницы -->
+<div class="adm-page-header">
+    <div class="adm-page-title">
+        <div class="adm-page-title-icon"><i class="fas fa-gauge-high"></i></div>
+        Панель управления
+    </div>
+    <a href="@Url.Action("Analytics")" class="btn-adm-primary">
+        <i class="fas fa-chart-pie me-1"></i> Аналитика и отчёты
+    </a>
+</div>
+
+<!-- Статистика — строка 1 -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Users")" class="adm-stat d-flex">
+            <div class="adm-stat-icon purple"><i class="fas fa-users"></i></div>
+            <div>
+                <div class="adm-stat-num">@Model.TotalUsers</div>
+                <div class="adm-stat-lbl">Пользователи</div>
+                <div class="adm-stat-sub">врачей: @Model.TotalDoctors &nbsp;·&nbsp; волонтёров: @Model.TotalVolunteers</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Animals")" class="adm-stat d-flex">
+            <div class="adm-stat-icon green"><i class="fas fa-paw"></i></div>
+            <div>
+                <div class="adm-stat-num">@Model.TotalAnimals</div>
+                <div class="adm-stat-lbl">Животные</div>
+                <div class="adm-stat-sub">всего пациентов в базе</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Appointments", new { from = DateTime.Today.ToString("yyyy-MM-dd"), to = DateTime.Today.ToString("yyyy-MM-dd") })" class="adm-stat d-flex">
+            <div class="adm-stat-icon amber"><i class="fas fa-calendar-day"></i></div>
+            <div>
+                <div class="adm-stat-num">@Model.TotalAppointmentsToday</div>
+                <div class="adm-stat-lbl">Записей сегодня</div>
+                <div class="adm-stat-sub">всего в базе: @Model.TotalAppointments</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Services")" class="adm-stat d-flex">
+            <div class="adm-stat-icon sky"><i class="fas fa-stethoscope"></i></div>
+            <div>
+                <div class="adm-stat-num">@Model.TotalServices</div>
+                <div class="adm-stat-lbl">Услуги</div>
+                <div class="adm-stat-sub">активных услуг клиники</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Статистика — строка 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("VolunteerTasks")" class="adm-stat d-flex">
+            <div class="adm-stat-icon indigo"><i class="fas fa-hands-helping"></i></div>
+            <div>
+                <div class="adm-stat-num">@Model.ActiveVolunteerTasks <span style="font-size:1rem;font-weight:500;color:var(--muted)">/ @(Model.ActiveVolunteerTasks + Model.CompletedVolunteerTasks)</span></div>
+                <div class="adm-stat-lbl">Волонтёрские задачи</div>
+                <div class="adm-stat-sub">активных / всего</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Inventory")" class="adm-stat d-flex">
+            <div class="adm-stat-icon @(Model.LowStockItems > 0 || Model.ExpiringItems > 0 ? "coral" : "green")">
+                <i class="fas fa-boxes-stacked"></i>
+            </div>
+            <div>
+                <div class="adm-stat-lbl" style="margin-top:6px;">Склад</div>
+                @if (Model.LowStockItems > 0)
+                {
+                    <span style="font-size:.72rem;font-weight:700;color:#dc2626;background:#fef2f2;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:3px;">
+                        ⚠ Мало: @Model.LowStockItems
+                    </span>
+                }
+                @if (Model.ExpiringItems > 0)
+                {
+                    <span style="font-size:.72rem;font-weight:700;color:#d97706;background:#fffbeb;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:3px;">
+                        ⚠ Истекает: @Model.ExpiringItems
+                    </span>
+                }
+                @if (Model.LowStockItems == 0 && Model.ExpiringItems == 0)
+                {
+                    <span style="font-size:.72rem;font-weight:700;color:#15803d;background:#f0fdf4;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:3px;">
+                        ✓ Всё в порядке
+                    </span>
+                }
+                <div class="adm-stat-sub">позиций с предупреждениями</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("Analytics")" class="adm-stat d-flex">
+            <div class="adm-stat-icon purple"><i class="fas fa-chart-pie"></i></div>
+            <div>
+                <div class="adm-stat-lbl" style="margin-top:6px;">Аналитика</div>
+                <div style="font-size:.82rem;font-weight:700;color:var(--txt);margin-top:4px;">Отчёты</div>
+                <div class="adm-stat-sub">Приёмы · Финансы · Склад · Кадры</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <a href="@Url.Action("FinanceReport")" class="adm-stat d-flex">
+            <div class="adm-stat-icon green"><i class="fas fa-money-bill-trend-up"></i></div>
+            <div>
+                <div class="adm-stat-lbl" style="margin-top:6px;">Финансы</div>
+                <div style="font-size:.82rem;font-weight:700;color:var(--txt);margin-top:4px;">Доходы / Расходы</div>
+                <div class="adm-stat-sub">финансовый отчёт</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Графики -->
+<div class="row g-3">
+    <div class="col-md-6 mb-2">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-chart-line me-2 text-purple" style="color:var(--accent)"></i>Динамика обращений</span>
+                <a href="@Url.Action("AppointmentsReport")" style="font-size:.78rem;color:var(--accent);text-decoration:none;font-weight:600;">Подробнее →</a>
+            </div>
+            <div class="card-body">
+                <canvas id="appointmentsChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-2">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-star me-2" style="color:var(--amber)"></i>Популярные услуги</span>
+            </div>
+            <div class="card-body">
+                <canvas id="servicesChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-0">
+    <div class="col-md-6 mb-2">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-user-doctor me-2" style="color:var(--indigo)"></i>Загруженность врачей</span>
+            </div>
+            <div class="card-body">
+                <canvas id="vetChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-2">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-calendar-check me-2" style="color:var(--green)"></i>Последние записи</span>
+                <a href="@Url.Action("Appointments")" style="font-size:.78rem;color:var(--accent);text-decoration:none;font-weight:600;">Все записи →</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Животное</th>
+                                <th>Владелец</th>
+                                <th>Врач</th>
+                                <th>Статус</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.RecentAppointments)
+                            {
+                                <tr>
+                                    <td>@item.AppointmentDate.ToString("dd.MM.yyyy")</td>
+                                    <td>@item.AnimalName</td>
+                                    <td>@item.OwnerName</td>
+                                    <td>@item.DoctorName</td>
+                                    <td>
+                                        @{
+                                            var (bCls, bTxt) = item.Status switch
+                                            {
+                                                "waiting"     => ("badge-waiting",    "Ожидание"),
+                                                "in_progress" => ("badge-inprogress", "В процессе"),
+                                                "completed"   => ("badge-done",       "Завершён"),
+                                                "cancelled"   => ("badge-cancelled",  "Отменён"),
+                                                _             => ("badge-waiting",    item.Status ?? "—")
+                                            };
+                                        }
+                                        <span class="@bCls">@bTxt</span>
+                                    </td>
+                                    <td style="font-weight:700;">@item.TotalCost.ToString("N0") <span style="color:var(--muted);font-size:.75rem;">сом</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        Chart.defaults.font.family = "'Inter','Segoe UI',sans-serif";
+        Chart.defaults.color = '#7c7a8e';
+
+        const months = @Html.Raw(Json.Serialize(Model.MonthlyStats.Select(m => m.Month)));
+        const appointments = @Html.Raw(Json.Serialize(Model.MonthlyStats.Select(m => m.Count)));
+
+        new Chart(document.getElementById('appointmentsChart'), {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Обращений',
+                    data: appointments,
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139,92,246,0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#8b5cf6',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f0eefc' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        const serviceNames = @Html.Raw(Json.Serialize(Model.PopularServices.Select(s => s.ServiceName)));
+        const serviceCounts = @Html.Raw(Json.Serialize(Model.PopularServices.Select(s => s.Count)));
+
+        new Chart(document.getElementById('servicesChart'), {
+            type: 'bar',
+            data: {
+                labels: serviceNames,
+                datasets: [{
+                    label: 'Заказов',
+                    data: serviceCounts,
+                    backgroundColor: 'rgba(16,185,129,0.75)',
+                    borderColor: '#10b981',
+                    borderWidth: 0,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f0eefc' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        const vetNames = @Html.Raw(Json.Serialize(Model.VetWorkload.Select(v => v.DoctorName)));
+        const vetCounts = @Html.Raw(Json.Serialize(Model.VetWorkload.Select(v => v.AppointmentsCount)));
+
+        new Chart(document.getElementById('vetChart'), {
+            type: 'bar',
+            data: {
+                labels: vetNames,
+                datasets: [{
+                    label: 'Приёмов',
+                    data: vetCounts,
+                    backgroundColor: 'rgba(99,102,241,0.75)',
+                    borderColor: '#6366f1',
+                    borderWidth: 0,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f0eefc' } }, x: { grid: { display: false } } }
+            }
+        });
+    </script>
+}

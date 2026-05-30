@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs wc *)",
+      "Bash(dotnet build *)",
+      "Bash(grep -v \"^C:\\\\\\\\\")",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}

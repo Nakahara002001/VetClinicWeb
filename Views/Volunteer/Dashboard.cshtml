@@ -1,0 +1,455 @@
+@{
+    ViewData["Title"] = "Кабинет волонтёра";
+    var activeTasks = ViewBag.MyActiveTasks as List<VetClinicWeb.Models.VolunteerActivity> ?? new();
+
+    string TypeIcon(string? t) => t switch {
+        "Поиск передержки" => "fa-home",
+        "Транспортировка"  => "fa-car-side",
+        "Лечение"          => "fa-stethoscope",
+        "Сбор средств"     => "fa-donate",
+        "Помощь"           => "fa-hand-holding-heart",
+        _                  => "fa-tasks"
+    };
+    string UrgCls(string? u) => u switch {
+        "Критическая" => "urg-critical",
+        "Высокая"     => "urg-high",
+        "Средняя"     => "urg-normal",
+        _             => "urg-low"
+    };
+}
+
+@if (!string.IsNullOrEmpty(ViewBag.Success as string))
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3">
+        <i class="fas fa-check-circle me-2"></i>@ViewBag.Success
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (!string.IsNullOrEmpty(ViewBag.Error as string))
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3">
+        <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ══════════ КАРТОЧКИ СТАТИСТИКИ ══════════ -->
+<div class="db-stats anim anim-2">
+    <div class="db-stat-card c1">
+        <div class="dsc-icon"><i class="fas fa-spinner"></i></div>
+        <div class="dsc-val" data-target="@activeTasks.Count">@activeTasks.Count</div>
+        <div class="dsc-label">Активных задач</div>
+        <div class="dsc-glow"></div>
+    </div>
+    <div class="db-stat-card c2">
+        <div class="dsc-icon"><i class="fas fa-check-double"></i></div>
+        <div class="dsc-val" data-target="@(ViewBag.CompletedCount ?? 0)">@(ViewBag.CompletedCount ?? 0)</div>
+        <div class="dsc-label">Выполнено задач</div>
+        <div class="dsc-glow"></div>
+    </div>
+    <div class="db-stat-card c3">
+        <div class="dsc-icon"><i class="fas fa-list-ul"></i></div>
+        <div class="dsc-val" data-target="@(ViewBag.TotalCount ?? 0)">@(ViewBag.TotalCount ?? 0)</div>
+        <div class="dsc-label">Всего участий</div>
+        <div class="dsc-glow"></div>
+    </div>
+    <div class="db-stat-card c4">
+        <div class="dsc-icon"><i class="fas fa-heart"></i></div>
+        <div class="dsc-val" data-target="@(ViewBag.OpenTasksCount ?? 0)">@(ViewBag.OpenTasksCount ?? 0)</div>
+        <div class="dsc-label">Доступно задач</div>
+        <div class="dsc-glow"></div>
+    </div>
+</div>
+
+<!-- ══════════ ОСНОВНАЯ СЕТКА ══════════ -->
+<div class="db-grid anim anim-3">
+
+    <!-- МОИ АКТИВНЫЕ ЗАДАЧИ (широкая) -->
+    <div class="db-card db-card-wide">
+        <div class="db-card-head">
+            <div class="db-card-title">
+                <i class="fas fa-spinner"></i>
+                Мои активные задачи
+                <span class="db-cnt-badge">@activeTasks.Count</span>
+            </div>
+            <a asp-action="Tasks" class="db-card-btn">Все задачи <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="db-card-body">
+            @if (!activeTasks.Any())
+            {
+                <div class="db-empty">
+                    <i class="fas fa-tasks"></i>
+                    <p>У вас нет активных задач</p>
+                    <small>Возьмите задачу и помогите животному!</small>
+                </div>
+            }
+            else
+            {
+                @foreach (var activity in activeTasks)
+                {
+                    var urgLbl = activity.Task?.Urgency ?? "Низкая";
+                    <div class="appt-row">
+                        <!-- Иконка типа -->
+                        <div class="task-type-ico">
+                            <i class="fas @TypeIcon(activity.Task?.TaskType)"></i>
+                        </div>
+                        <!-- Инфо -->
+                        <div class="appt-info">
+                            <div class="appt-name">@activity.Task?.Title</div>
+                            <div class="appt-pet">
+                                <i class="fas fa-tag"></i>
+                                @activity.Task?.TaskType
+                                &nbsp;·&nbsp;
+                                <span class="appt-svc">Принята @activity.TakenAt.ToString("dd.MM.yyyy")</span>
+                            </div>
+                        </div>
+                        <!-- Срочность -->
+                        <span class="urg-badge @UrgCls(activity.Task?.Urgency)">@urgLbl</span>
+                        <!-- Кнопки -->
+                        <div class="appt-acts">
+                            <button type="button"
+                                    class="act-btn act-done act-report-btn"
+                                    data-activity-id="@activity.Id"
+                                    data-task-title="@activity.Task?.Title"
+                                    title="Отметить задачу выполненной">
+                                <i class="fas fa-flag-checkered"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- БЫСТРЫЕ ДЕЙСТВИЯ (узкая) -->
+    <div class="db-card">
+        <div class="db-card-head">
+            <div class="db-card-title">
+                <i class="fas fa-bolt"></i>
+                Действия
+            </div>
+            <a asp-action="MyActivity" class="db-card-btn">История <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="db-card-body">
+            <a asp-action="Tasks" class="upc-action-row">
+                <div class="upc-action-ico ico-amber"><i class="fas fa-search"></i></div>
+                <div class="upc-info">
+                    <div class="upc-name">Найти задачу</div>
+                    <div class="upc-pet">Доступно: @ViewBag.OpenTasksCount задач</div>
+                </div>
+                <i class="fas fa-chevron-right upc-chevron"></i>
+            </a>
+            <a asp-action="CreateTask" class="upc-action-row">
+                <div class="upc-action-ico ico-teal"><i class="fas fa-plus-circle"></i></div>
+                <div class="upc-info">
+                    <div class="upc-name">Создать задачу</div>
+                    <div class="upc-pet">Помочь животному</div>
+                </div>
+                <i class="fas fa-chevron-right upc-chevron"></i>
+            </a>
+            <a asp-action="MyActivity" class="upc-action-row">
+                <div class="upc-action-ico ico-blue"><i class="fas fa-history"></i></div>
+                <div class="upc-info">
+                    <div class="upc-name">История активности</div>
+                    <div class="upc-pet">@ViewBag.TotalCount участий</div>
+                </div>
+                <i class="fas fa-chevron-right upc-chevron"></i>
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    :root {
+        --db-teal:   #1de9b6;
+        --db-blue:   #00b0ff;
+        --db-amber:  #ffd166;
+        --db-purple: #a78bfa;
+        --db-card:   #ffffff;
+        --db-border: #e8edf2;
+        --db-muted:  #7a8899;
+        --db-text:   #1a2332;
+        --db-radius: 16px;
+        --db-shadow: 0 2px 16px rgba(0,0,0,.07);
+        --db-shadow-h: 0 6px 28px rgba(0,0,0,.12);
+    }
+
+    @@keyframes dbFadeUp {
+        from { opacity:0; transform:translateY(20px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+    .anim    { animation: dbFadeUp .42s ease both; }
+    .anim-2  { animation-delay:.11s; }
+    .anim-3  { animation-delay:.18s; }
+
+    /* ── Статистика ── */
+    .db-stats {
+        display:grid; grid-template-columns:repeat(4,1fr);
+        gap:18px; margin-bottom:24px;
+    }
+    .db-stat-card {
+        background:var(--db-card); border-radius:var(--db-radius);
+        padding:22px 20px 18px; box-shadow:var(--db-shadow);
+        transition:transform .25s,box-shadow .25s;
+        position:relative; overflow:hidden;
+    }
+    .db-stat-card:hover { transform:translateY(-5px); box-shadow:var(--db-shadow-h); }
+
+    .dsc-glow {
+        position:absolute; top:-20px; right:-20px;
+        width:90px; height:90px; border-radius:50%;
+        opacity:.09; pointer-events:none;
+    }
+    .db-stat-card.c1 .dsc-glow { background:var(--db-amber); }
+    .db-stat-card.c2 .dsc-glow { background:var(--db-teal);  }
+    .db-stat-card.c3 .dsc-glow { background:var(--db-blue);  }
+    .db-stat-card.c4 .dsc-glow { background:var(--db-purple);}
+
+    .dsc-icon {
+        width:44px; height:44px; border-radius:12px;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.15rem; margin-bottom:14px;
+    }
+    .db-stat-card.c1 .dsc-icon { background:rgba(255,209,102,.18); color:#b45309; }
+    .db-stat-card.c2 .dsc-icon { background:rgba(29,233,182,.12);  color:#0db88a; }
+    .db-stat-card.c3 .dsc-icon { background:rgba(0,176,255,.12);   color:#0090cc; }
+    .db-stat-card.c4 .dsc-icon { background:rgba(167,139,250,.15); color:#7c3aed; }
+
+    .dsc-val   { font-size:2.2rem; font-weight:800; color:var(--db-text); line-height:1; }
+    .dsc-label { font-size:.78rem; color:var(--db-muted); margin-top:6px; font-weight:500; }
+
+    /* ── Основная сетка ── */
+    .db-grid {
+        display:grid; grid-template-columns:1.25fr .75fr;
+        gap:20px; margin-bottom:8px;
+    }
+    .db-card {
+        background:var(--db-card); border-radius:var(--db-radius);
+        box-shadow:var(--db-shadow); overflow:hidden;
+        display:flex; flex-direction:column;
+    }
+    .db-card-head {
+        display:flex; align-items:center; justify-content:space-between;
+        padding:16px 22px; border-bottom:1px solid var(--db-border);
+    }
+    .db-card-title {
+        display:flex; align-items:center; gap:8px;
+        font-size:.92rem; font-weight:700; color:var(--db-text);
+    }
+    .db-card-title i { color:var(--db-amber); }
+    .db-cnt-badge {
+        background:rgba(255,209,102,.18); color:#b45309;
+        font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px;
+    }
+    .db-card-btn {
+        font-size:.76rem; font-weight:600; color:var(--db-amber);
+        text-decoration:none; background:rgba(255,209,102,.1);
+        padding:5px 12px; border-radius:8px; transition:background .2s; white-space:nowrap;
+    }
+    .db-card-btn:hover { background:rgba(255,209,102,.22); color:#b45309; }
+    .db-card-body { padding:6px 22px; flex:1; }
+
+    /* ── Пустое состояние ── */
+    .db-empty { text-align:center; padding:36px 0; color:var(--db-muted); }
+    .db-empty i { font-size:2.5rem; opacity:.2; display:block; margin-bottom:12px; }
+    .db-empty p { margin:0; font-size:.88rem; font-weight:600; }
+    .db-empty small { font-size:.75rem; opacity:.7; }
+
+    /* ── Строка задачи (как appt-row у врача) ── */
+    .appt-row {
+        display:flex; align-items:center; gap:14px;
+        padding:12px 0; border-bottom:1px solid var(--db-border);
+        transition:background .15s; border-radius:8px;
+    }
+    .appt-row:last-child { border-bottom:none; }
+    .appt-row:hover { background:#fffdf0; margin:0 -10px; padding-left:10px; padding-right:10px; }
+
+    .task-type-ico {
+        width:38px; height:38px; border-radius:10px; flex-shrink:0;
+        background:rgba(255,209,102,.15); color:#b45309;
+        display:flex; align-items:center; justify-content:center; font-size:.9rem;
+    }
+    .appt-info  { flex:1; min-width:0; }
+    .appt-name  { font-size:.875rem; font-weight:600; color:var(--db-text);
+                  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .appt-pet   { font-size:.73rem; color:var(--db-muted); margin-top:2px; }
+    .appt-pet i { color:#b45309; font-size:.65rem; }
+    .appt-svc   { color:#0090cc; font-weight:500; }
+
+    /* Бейджи срочности */
+    .urg-badge {
+        font-size:.68rem; font-weight:700; padding:4px 10px;
+        border-radius:20px; flex-shrink:0; white-space:nowrap;
+    }
+    .urg-critical { background:#fef2f2; color:#dc2626; }
+    .urg-high     { background:#fff7ed; color:#c2410c; }
+    .urg-normal   { background:#fffbeb; color:#b45309; }
+    .urg-low      { background:#f8fafc; color:#64748b; }
+
+    /* Кнопки действий */
+    .appt-acts { display:flex; gap:6px; flex-shrink:0; }
+    .act-btn {
+        width:32px; height:32px; border-radius:8px;
+        display:inline-flex; align-items:center; justify-content:center;
+        font-size:.78rem; cursor:pointer; border:none;
+        transition:all .18s; text-decoration:none;
+    }
+    .act-done { background:#f0fdf4; color:#15803d; }
+    .act-done:hover { background:#22c55e; color:#fff; }
+
+    /* ── Строки быстрых действий (как upc-row у врача) ── */
+    .upc-action-row {
+        display:flex; align-items:center; gap:12px;
+        padding:11px 0; border-bottom:1px solid var(--db-border);
+        text-decoration:none; border-radius:8px; transition:background .15s;
+    }
+    .upc-action-row:last-child { border-bottom:none; }
+    .upc-action-row:hover { background:#f8fafc; margin:0 -10px; padding-left:10px; padding-right:10px; }
+
+    .upc-action-ico {
+        width:36px; height:36px; border-radius:10px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center; font-size:.9rem;
+    }
+    .ico-amber  { background:rgba(255,209,102,.18); color:#b45309; }
+    .ico-teal   { background:rgba(29,233,182,.12);  color:#0db88a; }
+    .ico-blue   { background:rgba(0,176,255,.12);   color:#0090cc; }
+
+    .upc-info { flex:1; min-width:0; }
+    .upc-name { font-size:.83rem; font-weight:600; color:var(--db-text);
+                white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .upc-pet  { font-size:.72rem; color:var(--db-muted); margin-top:2px; }
+    .upc-chevron { font-size:.68rem; color:var(--db-muted); flex-shrink:0; }
+
+    .act-report-btn { background:#f0fdf4; color:#15803d; }
+    .act-report-btn:hover { background:#22c55e; color:#fff; }
+
+    /* Modal */
+    .rpt-modal-body { padding: 8px 4px; }
+    .rpt-label { font-size:.8rem; font-weight:700; color:#1a2332; margin-bottom:6px; }
+    .rpt-textarea {
+        width:100%; border:1.5px solid #e4eaf0; border-radius:10px;
+        padding:10px 13px; font-size:.87rem; resize:vertical; min-height:100px;
+        font-family:inherit; transition:border-color .18s;
+    }
+    .rpt-textarea:focus { outline:none; border-color:#f59e0b; }
+    .rpt-file-label {
+        display:flex; align-items:center; gap:10px;
+        border:2px dashed #e4eaf0; border-radius:12px; padding:14px 16px;
+        cursor:pointer; margin-top:14px; transition:border-color .18s;
+        background:#fafafa;
+    }
+    .rpt-file-label:hover { border-color:#f59e0b; background:#fffdf0; }
+    .rpt-file-label i { font-size:1.4rem; color:#f59e0b; }
+    .rpt-file-txt { font-size:.82rem; color:#7a8899; }
+    .rpt-file-name { font-size:.78rem; color:#b45309; margin-top:4px; display:none; font-weight:600; }
+    .rpt-submit-btn {
+        width:100%; padding:11px; border:none; border-radius:10px;
+        background:linear-gradient(135deg,#f59e0b,#fbbf24);
+        color:#1a2332; font-weight:700; font-size:.9rem;
+        cursor:pointer; transition:opacity .18s; margin-top:6px;
+    }
+    .rpt-submit-btn:hover { opacity:.88; }
+
+    @@media (max-width:1100px) {
+        .db-stats { grid-template-columns:repeat(2,1fr); }
+        .db-grid  { grid-template-columns:1fr; }
+    }
+    @@media (max-width:600px) {
+        .db-stats { grid-template-columns:1fr 1fr; }
+    }
+</style>
+
+<!-- ══════ МОДАЛЬНОЕ ОКНО ОТЧЁТА ══════ -->
+<div class="modal fade" id="reportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border:none;border-radius:18px;overflow:hidden;">
+            <div class="modal-header" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);border:none;padding:20px 24px;">
+                <h5 class="modal-title" style="font-weight:800;color:#1a2332;font-size:1rem;">
+                    <i class="fas fa-flag-checkered me-2"></i>Отчёт о выполнении задачи
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="reportForm" method="post" asp-action="CompleteTask" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="activityId" id="reportActivityId" value="" />
+
+                <div class="modal-body" style="padding:22px 24px 10px;">
+                    <p style="font-size:.84rem;color:#7a8899;margin-bottom:16px;">
+                        Задача: <strong id="reportTaskTitle" style="color:#1a2332;"></strong>
+                    </p>
+
+                    <div class="rpt-modal-body">
+                        <div class="rpt-label">Опишите, что было сделано <span style="color:#b45309;">*</span></div>
+                        <textarea name="reportText" class="rpt-textarea"
+                                  placeholder="Напишите краткий отчёт о выполненной работе..."
+                                  required></textarea>
+
+                        <label class="rpt-file-label" for="reportFile">
+                            <i class="fas fa-photo-film"></i>
+                            <div>
+                                <div style="font-size:.83rem;font-weight:600;color:#1a2332;">Прикрепить фото или видео</div>
+                                <div class="rpt-file-txt">Необязательно · jpg, png, gif, mp4, mov, avi</div>
+                                <div class="rpt-file-name" id="reportFileName"></div>
+                            </div>
+                        </label>
+                        <input type="file" name="reportFile" id="reportFile"
+                               accept="image/*,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska"
+                               style="display:none;" />
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="border:none;padding:0 24px 22px;">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="rpt-submit-btn">
+                        <i class="fas fa-check me-2"></i>Подтвердить выполнение
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Счётчики в карточках статистики
+    document.querySelectorAll('.dsc-val[data-target]').forEach(el => {
+        const target = parseInt(el.dataset.target) || 0;
+        if (target === 0) return;
+        let cur = 0;
+        const step = Math.max(1, Math.ceil(target / 35));
+        const t = setInterval(() => {
+            cur = Math.min(cur + step, target);
+            el.textContent = cur;
+            if (cur >= target) clearInterval(t);
+        }, 28);
+    });
+
+    // Модальное окно отчёта
+    document.querySelectorAll('.act-report-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id    = btn.dataset.activityId;
+            const title = btn.dataset.taskTitle || '';
+            document.getElementById('reportActivityId').value = id;
+            document.getElementById('reportTaskTitle').textContent = title;
+            document.getElementById('reportFile').value = '';
+            document.getElementById('reportFileName').style.display = 'none';
+            document.querySelector('#reportForm textarea').value = '';
+            const modal = new bootstrap.Modal(document.getElementById('reportModal'));
+            modal.show();
+        });
+    });
+
+    // Показываем имя выбранного файла
+    document.getElementById('reportFile').addEventListener('change', function() {
+        const nameEl = document.getElementById('reportFileName');
+        if (this.files && this.files[0]) {
+            nameEl.textContent = '📎 ' + this.files[0].name;
+            nameEl.style.display = 'block';
+        } else {
+            nameEl.style.display = 'none';
+        }
+    });
+</script>
+}

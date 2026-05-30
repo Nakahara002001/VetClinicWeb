@@ -1,0 +1,420 @@
+@{
+    ViewData["Title"] = "Уведомления";
+
+    var cancelled  = ViewBag.CancelledApts as List<VetClinicWeb.Models.Appointment> ?? new();
+    var overdueApts= ViewBag.OverdueApts   as List<VetClinicWeb.Models.Appointment> ?? new();
+    var upcoming   = ViewBag.UpcomingApts  as List<VetClinicWeb.Models.Appointment> ?? new();
+    var animals    = ViewBag.Animals       as List<VetClinicWeb.Models.Animal>      ?? new();
+    var recentDone = ViewBag.RecentDone    as List<VetClinicWeb.Models.Appointment> ?? new();
+
+    // Животные с просроченной вакцинацией
+    var overdueVaccAnimals = animals
+        .Where(a => a.MedicalCard?.Vaccinations != null
+                 && a.MedicalCard.Vaccinations.Any(v => v.NextDueDate.HasValue
+                                                      && v.NextDueDate.Value < DateTime.Today))
+        .ToList();
+
+    int totalAlert = cancelled.Count + overdueApts.Count + overdueVaccAnimals.Count;
+}
+
+<!-- ══ ШАПКА ══ -->
+<div class="cn-header">
+    <div>
+        <h2><i class="fas fa-bell me-2"></i>Уведомления</h2>
+        <p>Всё важное о ваших питомцах и записях</p>
+    </div>
+    @if (totalAlert > 0)
+    {
+        <span class="cn-alert-badge">
+            <i class="fas fa-circle-exclamation me-1"></i>@totalAlert требуют внимания
+        </span>
+    }
+    else
+    {
+        <span class="cn-ok-badge">
+            <i class="fas fa-circle-check me-1"></i>Всё в порядке
+        </span>
+    }
+</div>
+
+<!-- ══ 1. ОТМЕНЁННЫЕ ЗАПИСИ ══ -->
+<div class="cn-section">
+    <div class="cn-sec-head">
+        <div class="cn-sec-icon" style="background:#fee2e2;color:#dc2626;">
+            <i class="fas fa-calendar-xmark"></i>
+        </div>
+        <div>
+            <div class="cn-sec-title">Отменённые записи</div>
+            <div class="cn-sec-sub">Ваши записи, отменённые врачом или администратором (за 30 дней)</div>
+        </div>
+        <span class="cn-cnt" style="background:#fee2e2;color:#dc2626;">@cancelled.Count</span>
+    </div>
+
+    @if (!cancelled.Any())
+    {
+        <div class="cn-empty">
+            <i class="fas fa-circle-check" style="color:#22c55e;"></i>
+            <span>Отменённых записей нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="cn-list">
+            @foreach (var apt in cancelled)
+            {
+                var daysAgo = (int)(DateTime.Now - apt.AppointDate).TotalDays;
+                <div class="cn-item cn-item-red">
+                    <div class="cn-item-icon" style="background:#fee2e2;color:#dc2626;">
+                        <i class="fas fa-calendar-xmark"></i>
+                    </div>
+                    <div class="cn-item-info">
+                        <div class="cn-item-title">
+                            Запись отменена
+                            <span class="cn-item-sub"> · @apt.Animal?.Name · @apt.Service?.Name</span>
+                        </div>
+                        <div class="cn-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            &nbsp;·&nbsp; Запись была отменена. Вы можете записаться снова.
+                        </div>
+                    </div>
+                    <div class="cn-item-right">
+                        <span class="cn-lbl-red">@daysAgo дн. назад</span>
+                        <a asp-action="AppointmentHistory" class="cn-btn cn-btn-red">
+                            История
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ 2. ПРОСРОЧЕННЫЕ ЗАПИСИ ══ -->
+<div class="cn-section">
+    <div class="cn-sec-head">
+        <div class="cn-sec-icon" style="background:#fff7ed;color:#ea580c;">
+            <i class="fas fa-clock-rotate-left"></i>
+        </div>
+        <div>
+            <div class="cn-sec-title">Требуют действия</div>
+            <div class="cn-sec-sub">День записи прошёл, но статус «Ожидание» — нужно перенести или отменить</div>
+        </div>
+        <span class="cn-cnt" style="background:#fff7ed;color:#ea580c;">@overdueApts.Count</span>
+    </div>
+
+    @if (!overdueApts.Any())
+    {
+        <div class="cn-empty">
+            <i class="fas fa-circle-check" style="color:#22c55e;"></i>
+            <span>Таких записей нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="cn-list">
+            @foreach (var apt in overdueApts)
+            {
+                var daysAgo = (int)(DateTime.Now - apt.AppointDate).TotalDays;
+                <div class="cn-item cn-item-orange">
+                    <div class="cn-item-icon" style="background:#fff7ed;color:#ea580c;">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="cn-item-info">
+                        <div class="cn-item-title">
+                            День записи прошёл
+                            <span class="cn-item-sub"> · @apt.Animal?.Name · @apt.Service?.Name</span>
+                        </div>
+                        <div class="cn-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            &nbsp;·&nbsp; Перенесите на новую дату или свяжитесь с клиникой
+                        </div>
+                    </div>
+                    <div class="cn-item-right">
+                        <span class="cn-lbl-orange">@daysAgo дн. назад</span>
+                        <a href="https://t.me/vetclinic_admin" target="_blank" class="cn-btn cn-btn-orange">
+                            <i class="fab fa-telegram me-1"></i>Написать
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ 3. ПРОСРОЧЕННАЯ ВАКЦИНАЦИЯ ══ -->
+<div class="cn-section">
+    <div class="cn-sec-head">
+        <div class="cn-sec-icon" style="background:#fffbeb;color:#b45309;">
+            <i class="fas fa-syringe"></i>
+        </div>
+        <div>
+            <div class="cn-sec-title">Вакцинация питомцев</div>
+            <div class="cn-sec-sub">Просрочена ревакцинация — рекомендуем записаться</div>
+        </div>
+        <span class="cn-cnt" style="background:#fffbeb;color:#b45309;">@overdueVaccAnimals.Count</span>
+    </div>
+
+    @if (!overdueVaccAnimals.Any())
+    {
+        <div class="cn-empty">
+            <i class="fas fa-circle-check" style="color:#22c55e;"></i>
+            <span>Все вакцины в порядке</span>
+        </div>
+    }
+    else
+    {
+        <div class="cn-list">
+            @foreach (var animal in overdueVaccAnimals)
+            {
+                var overdueVaccs = animal.MedicalCard!.Vaccinations
+                    .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value < DateTime.Today)
+                    .ToList();
+                foreach (var v in overdueVaccs)
+                {
+                    var days = (int)(DateTime.Today - v.NextDueDate!.Value).TotalDays;
+                    <div class="cn-item cn-item-amber">
+                        <div class="cn-item-icon" style="background:#fffbeb;color:#b45309;">
+                            <i class="fas fa-syringe"></i>
+                        </div>
+                        <div class="cn-item-info">
+                            <div class="cn-item-title">
+                                @animal.Name
+                                <span class="cn-item-sub"> · @animal.Species</span>
+                            </div>
+                            <div class="cn-item-meta">
+                                <i class="fas fa-shield-virus me-1"></i>@v.VaccineName
+                                &nbsp;·&nbsp; Нужна была: <strong>@v.NextDueDate.Value.ToString("dd.MM.yyyy")</strong>
+                                &nbsp;·&nbsp; Запишитесь на ревакцинацию
+                            </div>
+                        </div>
+                        <div class="cn-item-right">
+                            <span class="cn-lbl-amber">@days дн. просрочена</span>
+                            <a href="https://t.me/vetclinic_admin" target="_blank" class="cn-btn cn-btn-amber">
+                                <i class="fab fa-telegram me-1"></i>Записаться
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ 4. ПРЕДСТОЯЩИЕ ЗАПИСИ ══ -->
+<div class="cn-section">
+    <div class="cn-sec-head">
+        <div class="cn-sec-icon" style="background:#eff6ff;color:#1d4ed8;">
+            <i class="fas fa-calendar-check"></i>
+        </div>
+        <div>
+            <div class="cn-sec-title">Предстоящие записи</div>
+            <div class="cn-sec-sub">Напоминания о ближайших приёмах (в течение 7 дней)</div>
+        </div>
+        <span class="cn-cnt" style="background:#eff6ff;color:#1d4ed8;">@upcoming.Count</span>
+    </div>
+
+    @if (!upcoming.Any())
+    {
+        <div class="cn-empty">
+            <i class="fas fa-calendar" style="color:#bbb;"></i>
+            <span>Нет предстоящих записей</span>
+        </div>
+    }
+    else
+    {
+        <div class="cn-list">
+            @foreach (var apt in upcoming)
+            {
+                var daysLeft = (apt.AppointDate - DateTime.Now).TotalDays;
+                string whenLbl = daysLeft < 1
+                    ? "Сегодня в " + apt.AppointDate.ToString("HH:mm")
+                    : daysLeft < 2
+                        ? "Завтра в " + apt.AppointDate.ToString("HH:mm")
+                        : "Через " + (int)daysLeft + " дн.";
+
+                <div class="cn-item cn-item-blue">
+                    <div class="cn-item-icon" style="background:#eff6ff;color:#1d4ed8;">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                    <div class="cn-item-info">
+                        <div class="cn-item-title">
+                            @apt.Animal?.Name
+                            <span class="cn-item-sub"> · @apt.Service?.Name</span>
+                        </div>
+                        <div class="cn-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            @if (apt.Vet != null)
+                            {
+                                <span> &nbsp;·&nbsp; <i class="fas fa-user-md me-1"></i>@apt.Vet.FullName</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="cn-item-right">
+                        <span class="cn-lbl-blue">@whenLbl</span>
+                        <a asp-action="AppointmentDetails" asp-route-id="@apt.Id"
+                           class="cn-btn cn-btn-blue">Открыть</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- ══ 5. ЗАВЕРШЁННЫЕ ПРИЁМЫ ══ -->
+<div class="cn-section">
+    <div class="cn-sec-head">
+        <div class="cn-sec-icon" style="background:#f0fdf4;color:#15803d;">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div>
+            <div class="cn-sec-title">Завершённые приёмы</div>
+            <div class="cn-sec-sub">Последние посещения за 14 дней</div>
+        </div>
+        <span class="cn-cnt" style="background:#f0fdf4;color:#15803d;">@recentDone.Count</span>
+    </div>
+
+    @if (!recentDone.Any())
+    {
+        <div class="cn-empty">
+            <i class="fas fa-calendar" style="color:#bbb;"></i>
+            <span>Завершённых приёмов за 14 дней нет</span>
+        </div>
+    }
+    else
+    {
+        <div class="cn-list">
+            @foreach (var apt in recentDone)
+            {
+                <div class="cn-item cn-item-green">
+                    <div class="cn-item-icon" style="background:#f0fdf4;color:#15803d;">
+                        <i class="fas fa-stethoscope"></i>
+                    </div>
+                    <div class="cn-item-info">
+                        <div class="cn-item-title">
+                            Приём завершён — @apt.Animal?.Name
+                            <span class="cn-item-sub"> · @apt.Service?.Name</span>
+                        </div>
+                        <div class="cn-item-meta">
+                            <i class="fas fa-calendar me-1"></i>@apt.AppointDate.ToString("dd.MM.yyyy HH:mm")
+                            @if (apt.Vet != null)
+                            {
+                                <span> &nbsp;·&nbsp; <i class="fas fa-user-md me-1"></i>@apt.Vet.FullName</span>
+                            }
+                            &nbsp;·&nbsp; Диагноз добавлен в медкарту
+                        </div>
+                    </div>
+                    <div class="cn-item-right">
+                        <a asp-action="AppointmentDetails" asp-route-id="@apt.Id"
+                           class="cn-btn cn-btn-green">Подробнее</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    /* ── ШАПКА ──────────────────────────────────── */
+    .cn-header {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:22px;
+    }
+    .cn-header h2 { font-size:1.35rem; font-weight:800; color:#1a2332; margin:0; }
+    .cn-header p  { font-size:.82rem; color:#7a8899; margin:4px 0 0; }
+
+    .cn-alert-badge {
+        background:#fee2e2; color:#dc2626;
+        font-size:.8rem; font-weight:700;
+        padding:6px 16px; border-radius:20px;
+        display:inline-flex; align-items:center;
+    }
+    .cn-ok-badge {
+        background:#f0fdf4; color:#15803d;
+        font-size:.8rem; font-weight:700;
+        padding:6px 16px; border-radius:20px;
+        display:inline-flex; align-items:center;
+    }
+
+    /* ── СЕКЦИЯ ─────────────────────────────────── */
+    .cn-section {
+        background:#fff; border-radius:16px;
+        box-shadow:0 2px 16px rgba(0,0,0,.07);
+        margin-bottom:18px; overflow:hidden;
+    }
+    .cn-sec-head {
+        display:flex; align-items:center; gap:14px;
+        padding:16px 20px; border-bottom:1px solid #e8edf2;
+        background:#fafbfc;
+    }
+    .cn-sec-icon {
+        width:40px; height:40px; border-radius:11px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1rem;
+    }
+    .cn-sec-title { font-size:.9rem; font-weight:800; color:#1a2332; }
+    .cn-sec-sub   { font-size:.72rem; color:#7a8899; margin-top:2px; }
+    .cn-cnt {
+        margin-left:auto; font-size:.78rem; font-weight:800;
+        padding:4px 12px; border-radius:20px; flex-shrink:0;
+    }
+
+    /* ── ПУСТОЙ СТЕЙТ ───────────────────────────── */
+    .cn-empty {
+        display:flex; align-items:center; gap:10px;
+        padding:18px 20px; color:#7a8899; font-size:.84rem;
+    }
+    .cn-empty i { font-size:1.1rem; }
+
+    /* ── СПИСОК ─────────────────────────────────── */
+    .cn-list { padding:4px 0; }
+    .cn-item {
+        display:flex; align-items:center; gap:14px;
+        padding:13px 20px; border-bottom:1px solid #f0f4f8;
+        transition:background .15s;
+    }
+    .cn-item:last-child { border-bottom:none; }
+    .cn-item:hover { background:#fafbfc; }
+
+    .cn-item-icon {
+        width:36px; height:36px; border-radius:10px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:.88rem;
+    }
+    .cn-item-info { flex:1; min-width:0; }
+    .cn-item-title {
+        font-size:.86rem; font-weight:700; color:#1a2332;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .cn-item-sub { font-weight:400; color:#7a8899; font-size:.82rem; }
+    .cn-item-meta { font-size:.72rem; color:#7a8899; margin-top:3px; }
+
+    .cn-item-right {
+        display:flex; flex-direction:column;
+        align-items:flex-end; gap:6px; flex-shrink:0;
+    }
+
+    /* Метки времени */
+    .cn-lbl-red    { font-size:.7rem; font-weight:700; color:#dc2626; }
+    .cn-lbl-orange { font-size:.7rem; font-weight:700; color:#ea580c; }
+    .cn-lbl-amber  { font-size:.7rem; font-weight:700; color:#b45309; }
+    .cn-lbl-blue   { font-size:.7rem; font-weight:700; color:#1d4ed8; }
+
+    /* Кнопки действий */
+    .cn-btn {
+        font-size:.72rem; font-weight:700;
+        padding:5px 12px; border-radius:8px;
+        text-decoration:none; white-space:nowrap;
+        transition:opacity .15s; display:inline-flex; align-items:center;
+    }
+    .cn-btn:hover { opacity:.82; }
+    .cn-btn-red    { background:#dc2626; color:#fff; }
+    .cn-btn-orange { background:#ea580c; color:#fff; }
+    .cn-btn-amber  { background:#f59e0b; color:#0f1b2d; }
+    .cn-btn-blue   { background:#1d4ed8; color:#fff; }
+    .cn-btn-green  { background:#15803d; color:#fff; }
+
+    @@media(max-width:600px) {
+        .cn-item { flex-wrap:wrap; }
+        .cn-item-right { flex-direction:row; align-items:center; width:100%; justify-content:space-between; }
+    }
+</style>

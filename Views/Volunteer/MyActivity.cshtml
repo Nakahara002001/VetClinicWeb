@@ -1,0 +1,306 @@
+@model List<VetClinicWeb.Models.VolunteerActivity>
+@{
+    ViewData["Title"] = "Моя активность";
+    var completed = Model.Where(a => a.CompletedAt.HasValue).ToList();
+    var active    = Model.Where(a => !a.CompletedAt.HasValue).ToList();
+}
+
+<!-- ══════════ ЗАГОЛОВОК ══════════ -->
+<div class="db-page-head">
+    <div>
+        <h2 class="db-page-title"><i class="fas fa-history"></i> История моей активности</h2>
+        <p class="db-page-sub">Всего участий: <strong>@Model.Count</strong> &nbsp;·&nbsp; Выполнено: <strong>@completed.Count</strong></p>
+    </div>
+    <a asp-action="Dashboard" class="db-head-btn-back">
+        <i class="fas fa-arrow-left me-2"></i>На панель
+    </a>
+</div>
+
+<!-- ══════════ СТАТИСТИКА ══════════ -->
+<div class="db-stats anim">
+    <div class="db-stat-card c1">
+        <div class="dsc-icon"><i class="fas fa-spinner"></i></div>
+        <div class="dsc-val" data-target="@active.Count">@active.Count</div>
+        <div class="dsc-label">В работе</div>
+        <div class="dsc-glow"></div>
+    </div>
+    <div class="db-stat-card c2">
+        <div class="dsc-icon"><i class="fas fa-check-double"></i></div>
+        <div class="dsc-val" data-target="@completed.Count">@completed.Count</div>
+        <div class="dsc-label">Выполнено</div>
+        <div class="dsc-glow"></div>
+    </div>
+    <div class="db-stat-card c3">
+        <div class="dsc-icon"><i class="fas fa-list"></i></div>
+        <div class="dsc-val" data-target="@Model.Count">@Model.Count</div>
+        <div class="dsc-label">Всего участий</div>
+        <div class="dsc-glow"></div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="db-card">
+        <div class="db-empty">
+            <i class="fas fa-heart"></i>
+            <p>Активности пока нет</p>
+            <small>Возьмите первую задачу и помогите животному!</small>
+        </div>
+    </div>
+}
+else
+{
+    @if (active.Any())
+    {
+        <div class="db-card mb-22">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <i class="fas fa-spinner"></i>
+                    Активные задачи
+                    <span class="db-cnt-badge">@active.Count</span>
+                </div>
+            </div>
+            <div class="tbl-scroll">
+                <table class="db-table">
+                    <thead>
+                        <tr>
+                            <th>Задача</th>
+                            <th>Тип</th>
+                            <th>Срочность</th>
+                            <th>Животное</th>
+                            <th>Принята</th>
+                            <th class="text-center">Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in active)
+                        {
+                            var urgCls = a.Task?.Urgency switch {
+                                "Критическая" => "urg-critical",
+                                "Высокая"     => "urg-high",
+                                "Средняя"     => "urg-normal",
+                                _             => "urg-low"
+                            };
+                            <tr>
+                                <td><span class="td-main">@a.Task?.Title</span></td>
+                                <td><span class="td-muted">@a.Task?.TaskType</span></td>
+                                <td><span class="urg-badge @urgCls">@(a.Task?.Urgency ?? "—")</span></td>
+                                <td>
+                                    @if (a.Task?.Animal != null)
+                                    {
+                                        <span class="animal-cell"><i class="fas fa-paw"></i>@a.Task.Animal.Name</span>
+                                    }
+                                    else { <span class="td-muted">—</span> }
+                                </td>
+                                <td><span class="td-muted">@a.TakenAt.ToString("dd.MM.yyyy")</span></td>
+                                <td class="text-center">
+                                    <form method="post" asp-action="CompleteTask" asp-route-activityId="@a.Id"
+                                          onsubmit="return confirm('Отметить задачу выполненной?')" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="act-done-btn">
+                                            <i class="fas fa-check me-1"></i>Выполнено
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (completed.Any())
+    {
+        <div class="db-card">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <i class="fas fa-trophy"></i>
+                    Выполненные задачи
+                    <span class="db-cnt-badge db-cnt-teal">@completed.Count</span>
+                </div>
+            </div>
+            <div class="tbl-scroll">
+                <table class="db-table">
+                    <thead>
+                        <tr>
+                            <th>Задача</th>
+                            <th>Тип</th>
+                            <th>Животное</th>
+                            <th>Принята</th>
+                            <th>Выполнена</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in completed.OrderByDescending(x => x.CompletedAt))
+                        {
+                            <tr>
+                                <td><span class="td-main">@a.Task?.Title</span></td>
+                                <td><span class="td-muted">@a.Task?.TaskType</span></td>
+                                <td>
+                                    @if (a.Task?.Animal != null)
+                                    {
+                                        <span class="animal-cell"><i class="fas fa-paw"></i>@a.Task.Animal.Name</span>
+                                    }
+                                    else { <span class="td-muted">—</span> }
+                                </td>
+                                <td><span class="td-muted">@a.TakenAt.ToString("dd.MM.yyyy")</span></td>
+                                <td>
+                                    <span class="badge-done">
+                                        <i class="fas fa-check me-1"></i>@a.CompletedAt?.ToString("dd.MM.yyyy")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+<style>
+    :root {
+        --db-amber:  #ffd166;
+        --db-teal:   #1de9b6;
+        --db-blue:   #00b0ff;
+        --db-card:   #ffffff;
+        --db-border: #e8edf2;
+        --db-muted:  #7a8899;
+        --db-text:   #1a2332;
+        --db-radius: 16px;
+        --db-shadow: 0 2px 16px rgba(0,0,0,.07);
+        --db-shadow-h: 0 6px 28px rgba(0,0,0,.12);
+    }
+
+    @@keyframes dbFadeUp {
+        from { opacity:0; transform:translateY(20px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+    .anim { animation:dbFadeUp .42s ease both; }
+
+    /* Заголовок */
+    .db-page-head {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:12px; margin-bottom:22px;
+    }
+    .db-page-title {
+        font-size:1.25rem; font-weight:800; color:var(--db-text); margin:0;
+        display:flex; align-items:center; gap:10px;
+    }
+    .db-page-title i { color:var(--db-amber); }
+    .db-page-sub { font-size:.82rem; color:var(--db-muted); margin:4px 0 0; }
+    .db-head-btn-back {
+        display:inline-flex; align-items:center; font-size:.82rem; font-weight:600;
+        padding:9px 18px; border-radius:10px; background:#f0f4f8; color:var(--db-text);
+        text-decoration:none; transition:background .18s;
+    }
+    .db-head-btn-back:hover { background:var(--db-border); }
+
+    /* Статистика */
+    .db-stats {
+        display:grid; grid-template-columns:repeat(3,1fr);
+        gap:18px; margin-bottom:24px;
+    }
+    .db-stat-card {
+        background:var(--db-card); border-radius:var(--db-radius);
+        padding:22px 20px 18px; box-shadow:var(--db-shadow);
+        transition:transform .25s,box-shadow .25s;
+        position:relative; overflow:hidden;
+    }
+    .db-stat-card:hover { transform:translateY(-5px); box-shadow:var(--db-shadow-h); }
+    .dsc-glow {
+        position:absolute; top:-20px; right:-20px;
+        width:90px; height:90px; border-radius:50%; opacity:.09; pointer-events:none;
+    }
+    .db-stat-card.c1 .dsc-glow { background:var(--db-amber); }
+    .db-stat-card.c2 .dsc-glow { background:var(--db-teal);  }
+    .db-stat-card.c3 .dsc-glow { background:var(--db-blue);  }
+    .dsc-icon {
+        width:44px; height:44px; border-radius:12px; margin-bottom:14px;
+        display:flex; align-items:center; justify-content:center; font-size:1.15rem;
+    }
+    .db-stat-card.c1 .dsc-icon { background:rgba(255,209,102,.18); color:#b45309; }
+    .db-stat-card.c2 .dsc-icon { background:rgba(29,233,182,.12);  color:#0db88a; }
+    .db-stat-card.c3 .dsc-icon { background:rgba(0,176,255,.12);   color:#0090cc; }
+    .dsc-val   { font-size:2.2rem; font-weight:800; color:var(--db-text); line-height:1; }
+    .dsc-label { font-size:.78rem; color:var(--db-muted); margin-top:6px; font-weight:500; }
+
+    /* Карточки */
+    .db-card { background:var(--db-card); border-radius:var(--db-radius); box-shadow:var(--db-shadow); overflow:hidden; }
+    .mb-22 { margin-bottom:22px; }
+    .db-card-head {
+        display:flex; align-items:center; justify-content:space-between;
+        padding:16px 22px; border-bottom:1px solid var(--db-border);
+    }
+    .db-card-title {
+        display:flex; align-items:center; gap:8px;
+        font-size:.92rem; font-weight:700; color:var(--db-text);
+    }
+    .db-card-title i { color:var(--db-amber); }
+    .db-cnt-badge { background:rgba(255,209,102,.18); color:#b45309; font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px; }
+    .db-cnt-teal  { background:rgba(29,233,182,.12);  color:#0db88a; }
+
+    .db-empty { text-align:center; padding:56px 0; color:var(--db-muted); }
+    .db-empty i { font-size:2.8rem; opacity:.18; display:block; margin-bottom:14px; color:var(--db-amber); }
+    .db-empty p { font-size:.9rem; font-weight:600; margin:0; }
+    .db-empty small { font-size:.75rem; opacity:.7; }
+
+    /* Таблица */
+    .tbl-scroll { overflow-x:auto; }
+    .db-table { width:100%; border-collapse:collapse; }
+    .db-table thead tr { background:#f8fafc; border-bottom:2px solid var(--db-border); }
+    .db-table thead th {
+        padding:12px 18px; font-size:.7rem; font-weight:700;
+        color:var(--db-muted); text-transform:uppercase; letter-spacing:.5px; white-space:nowrap;
+    }
+    .db-table thead th:first-child { padding-left:24px; }
+    .db-table thead th:last-child  { padding-right:24px; }
+    .db-table tbody tr { border-bottom:1px solid #f0f4f8; transition:background .12s; }
+    .db-table tbody tr:last-child { border-bottom:none; }
+    .db-table tbody tr:hover { background:#fffdf0; }
+    .db-table tbody td { padding:12px 18px; vertical-align:middle; font-size:.86rem; }
+    .db-table tbody td:first-child { padding-left:24px; }
+    .db-table tbody td:last-child  { padding-right:24px; }
+    .text-center { text-align:center; }
+
+    .td-main  { font-weight:700; color:var(--db-text); }
+    .td-muted { font-size:.75rem; color:var(--db-muted); }
+    .animal-cell { display:inline-flex; align-items:center; gap:5px; font-size:.8rem; font-weight:600; }
+    .animal-cell i { color:#0db88a; font-size:.7rem; }
+
+    .urg-badge { font-size:.68rem; font-weight:700; padding:3px 10px; border-radius:20px; }
+    .urg-critical { background:#fef2f2; color:#dc2626; }
+    .urg-high     { background:#fff7ed; color:#c2410c; }
+    .urg-normal   { background:#fffbeb; color:#b45309; }
+    .urg-low      { background:#f8fafc; color:#64748b; }
+
+    .badge-done {
+        display:inline-flex; align-items:center; font-size:.72rem; font-weight:700;
+        padding:4px 11px; background:#f0fdf4; color:#15803d; border-radius:20px;
+    }
+    .act-done-btn {
+        font-size:.75rem; font-weight:700; padding:6px 13px; border:none; border-radius:8px;
+        cursor:pointer; background:rgba(29,233,182,.12); color:#0db88a; transition:all .18s;
+    }
+    .act-done-btn:hover { background:#1de9b6; color:#0f1b2d; }
+
+    @@media (max-width:768px) { .db-stats { grid-template-columns:repeat(2,1fr); } }
+    @@media (max-width:480px) { .db-stats { grid-template-columns:1fr 1fr; } }
+</style>
+
+@section Scripts {
+<script>
+    document.querySelectorAll('.dsc-val[data-target]').forEach(el => {
+        const target = parseInt(el.dataset.target) || 0;
+        if (target === 0) return;
+        let cur = 0;
+        const step = Math.max(1, Math.ceil(target / 35));
+        const t = setInterval(() => {
+            cur = Math.min(cur + step, target);
+            el.textContent = cur;
+            if (cur >= target) clearInterval(t);
+        }, 28);
+    });
+</script>
+}

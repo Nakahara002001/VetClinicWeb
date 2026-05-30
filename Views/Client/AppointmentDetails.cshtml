@@ -1,0 +1,297 @@
+@model VetClinicWeb.Models.Appointment
+@{
+    ViewData["Title"] = "Детали записи";
+    var medRecords = Model.Animal?.MedicalCard?.MedicalRecords?.OrderByDescending(r => r.RecordDate).ToList() ?? new();
+}
+
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2><i class="fas fa-file-medical me-2"></i>Детали записи #@Model.Id</h2>
+            <p>@Model.AppointDate.ToString("dd MMMM yyyy, HH:mm")</p>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Dashboard" class="btn btn-light">
+                <i class="fas fa-arrow-left me-2"></i>Назад
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header fw-700" style="background:#e8f5e9;color:#2E8B57;">
+                <i class="fas fa-info-circle me-2"></i>Информация о приёме
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="detail-label">Дата и время</div>
+                        <div class="detail-val">@Model.AppointDate.ToString("dd.MM.yyyy HH:mm")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Статус</div>
+                        <div>
+                            @{
+                                var (label, cls) = Model.Status switch
+                                {
+                                    "waiting" => ("Ожидание", "badge-waiting"),
+                                    "in_progress" => ("В процессе", "badge-inprogress"),
+                                    "completed" => ("Завершён", "badge-done"),
+                                    "cancelled" => ("Отменён", "badge-cancelled"),
+                                    _ => (Model.Status, "badge-waiting")
+                                };
+                            }
+                            <span class="badge @cls fs-6">@label</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Услуга</div>
+                        <div class="detail-val">@Model.Service?.Name</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Стоимость</div>
+                        <div class="detail-val text-success fw-700">@(Model.TotalCost.HasValue ? $"{Model.TotalCost:N0} сом" : "—")</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="detail-label">Врач</div>
+                        <div class="detail-val">@(Model.Vet?.FullName ?? "Не назначен")</div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Complaints))
+                    {
+                        <div class="col-12">
+                            <div class="detail-label">Жалобы</div>
+                            <div class="detail-val">@Model.Complaints</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-700" style="background:#e3f2fd;color:#1565c0;">
+                <i class="fas fa-paw me-2"></i>Питомец
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="detail-label">Кличка</div>
+                        <div class="detail-val">@Model.Animal?.Name</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Вид</div>
+                        <div class="detail-val">@Model.Animal?.Species</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Порода</div>
+                        <div class="detail-val">@(Model.Animal?.Breed ?? "—")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Возраст</div>
+                        <div class="detail-val">@(Model.Animal?.Age.HasValue == true ? $"{Model.Animal.Age} лет" : "—")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header fw-700" style="background:#f3e5f5;color:#6a1b9a;">
+                <i class="fas fa-notes-medical me-2"></i>Медицинские записи (@medRecords.Count)
+            </div>
+            <div class="card-body">
+                @if (!medRecords.Any())
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-file-medical fa-2x mb-2 d-block"></i>
+                        Медицинские записи отсутствуют
+                    </div>
+                }
+                else
+                {
+                    @foreach (var rec in medRecords)
+                    {
+                        <div class="med-record mb-3 p-3 border-start border-4 border-success">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-600 small text-success"><i class="fas fa-user-md me-1"></i>@(rec.Vet?.FullName ?? "Врач")</span>
+                                <small class="text-muted">@rec.RecordDate.ToString("dd.MM.yyyy")</small>
+                            </div>
+                            @if (!string.IsNullOrEmpty(rec.Diagnosis))
+                            {
+                                <div class="small mb-1"><span class="text-muted">Диагноз:</span> @rec.Diagnosis</div>
+                            }
+                            @if (!string.IsNullOrEmpty(rec.Treatment))
+                            {
+                                <div class="small mb-1"><span class="text-muted">Лечение:</span> @rec.Treatment</div>
+                            }
+                            @if (!string.IsNullOrEmpty(rec.Notes))
+                            {
+                                <div class="small text-muted"><i class="fas fa-sticky-note me-1"></i>@rec.Notes</div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+
+        @{
+            var paidAmount  = Model.PrepaymentAmount;
+            var fullCost    = Model.TotalCost ?? 0m;
+            var leftToPay   = fullCost - paidAmount;
+            var isCard      = Model.PaymentMethod == "card";
+            var isCash      = Model.PaymentMethod == "cash";
+        }
+        <div class="card mb-4">
+            <div class="card-header fw-700"
+                 style="background:@(isCard ? "#f5f3ff" : "#f0fdf4");color:@(isCard ? "#6d28d9" : "#15803d");">
+                <i class="fas @(isCard ? "fa-credit-card" : "fa-money-bill-wave") me-2"></i>Оплата
+            </div>
+            <div class="card-body">
+                <!-- Способ оплаты -->
+                @if (isCard || isCash)
+                {
+                    <div class="mb-3">
+                        @if (isCard)
+                        {
+                            <span style="display:inline-flex;align-items:center;gap:6px;
+                                         background:#f5f3ff;color:#6d28d9;font-weight:700;font-size:.8rem;
+                                         padding:5px 14px;border-radius:20px;border:1.5px solid #c4b5fd;">
+                                💳 Оплата картой онлайн
+                            </span>
+                        }
+                        else
+                        {
+                            <span style="display:inline-flex;align-items:center;gap:6px;
+                                         background:#f0fdf4;color:#15803d;font-weight:700;font-size:.8rem;
+                                         padding:5px 14px;border-radius:20px;border:1.5px solid #86efac;">
+                                💵 Наличными в клинике
+                            </span>
+                        }
+                    </div>
+                }
+
+                <!-- Номер квитанции (только для карты) -->
+                @if (!string.IsNullOrEmpty(Model.ReceiptNumber))
+                {
+                    <div class="mb-3 p-3" style="background:#f5f3ff;border-radius:12px;border:1.5px solid #c4b5fd;">
+                        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#7c3aed;margin-bottom:4px;">
+                            <i class="fas fa-receipt me-1"></i>Номер квитанции
+                        </div>
+                        <div style="font-family:monospace;font-weight:700;font-size:1rem;color:#4c1d95;letter-spacing:1px;">
+                            @Model.ReceiptNumber
+                        </div>
+                        <div style="font-size:.72rem;color:#999;margin-top:4px;">
+                            Чек отправлен на вашу электронную почту
+                        </div>
+                    </div>
+                }
+
+                <!-- Суммы -->
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="detail-label">Стоимость услуги</div>
+                        <div class="detail-val">@(fullCost > 0 ? $"{fullCost:N0} сом" : "—")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="detail-label">Оплачено</div>
+                        <div class="detail-val" style="color:@(paidAmount > 0 ? "#15803d" : "#999");">
+                            @(paidAmount > 0 ? $"{paidAmount:N0} сом" : "—")
+                        </div>
+                    </div>
+                    @if (leftToPay > 0)
+                    {
+                        <div class="col-12">
+                            <div class="detail-label">Остаток к оплате</div>
+                            <div class="detail-val" style="color:#d97706;">
+                                @($"{leftToPay:N0} сом")
+                                @if (isCash)
+                                {
+                                    <span class="text-muted" style="font-weight:400;font-size:.8rem;">— оплатите в клинике после приёма</span>
+                                }
+                                else if (isCard)
+                                {
+                                    <span class="text-muted" style="font-weight:400;font-size:.8rem;">— доплата в клинике</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (paidAmount >= fullCost && fullCost > 0)
+                    {
+                        <div class="col-12">
+                            <div style="color:#15803d;font-weight:700;font-size:.88rem;">
+                                <i class="fas fa-check-circle me-1"></i>Оплачено полностью
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Status == "waiting")
+        {
+            <div class="card border-danger">
+                <div class="card-body text-center">
+                    <p class="text-muted mb-3">Вы можете отменить запись, пока она в статусе «Ожидание»</p>
+                    <form method="post" asp-action="CancelAppointment" asp-route-id="@Model.Id"
+                          onsubmit="return confirm('Отменить запись?')">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger px-4">
+                            <i class="fas fa-times me-2"></i>Отменить запись
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .fw-600 {
+        font-weight: 600;
+    }
+
+    .fw-700 {
+        font-weight: 700;
+    }
+
+    .detail-label {
+        font-size: .72rem;
+        text-transform: uppercase;
+        color: #999;
+        letter-spacing: .4px;
+        margin-bottom: 3px;
+    }
+
+    .detail-val {
+        font-weight: 600;
+        color: #333;
+    }
+
+    .med-record {
+        background: #fafafa;
+        border-radius: 8px;
+    }
+
+    .badge-waiting {
+        background: #ffc107;
+        color: #856404;
+    }
+
+    .badge-inprogress {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .badge-done {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-cancelled {
+        background: #dc3545;
+        color: white;
+    }
+</style>

@@ -1,0 +1,608 @@
+@{
+    ViewData["Title"] = "Добро пожаловать";
+    Layout = "_Layout";
+}
+
+<style>
+    /* ── RESET & VARS ─────────────────────────────────── */
+    :root {
+        --g:    #1DB954;
+        --g-d:  #158a3c;
+        --teal: #00BFA6;
+        --coral:#FF6B6B;
+        --amber:#FFB347;
+        --dark: #0f1923;
+        --dark2:#192233;
+        --muted:#6b7c93;
+        --border:#e4eaf2;
+    }
+
+    /* ── HERO ─────────────────────────────────────────── */
+    .ix-hero {
+        position: relative;
+        min-height: 88vh;
+        border-radius: 28px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        background: linear-gradient(135deg, var(--dark) 0%, var(--dark2) 100%);
+        margin-bottom: 60px;
+    }
+
+    .ix-hero-bg {
+        position: absolute; inset: 0;
+        background: url('https://images.pexels.com/photos/45201/kitty-cat-kitten-pet-45201.jpeg') center 30%/cover;
+        opacity: .14;
+    }
+
+    .ix-hero::before {
+        content:'';
+        position: absolute;
+        width: 600px; height: 600px;
+        background: radial-gradient(circle, rgba(29,185,84,.22) 0%, transparent 70%);
+        top: -150px; right: -80px;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .ix-hero::after {
+        content:'';
+        position: absolute;
+        width: 400px; height: 400px;
+        background: radial-gradient(circle, rgba(0,191,166,.18) 0%, transparent 70%);
+        bottom: -80px; left: 180px;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .ix-hero-inner {
+        position: relative;
+        width: 100%;
+        padding: 80px 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 760px;
+    }
+
+    .ix-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(29,185,84,.15);
+        border: 1px solid rgba(29,185,84,.3);
+        color: var(--g);
+        padding: 6px 16px;
+        border-radius: 100px;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+        margin-bottom: 22px;
+    }
+
+    .ix-title {
+        font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+        font-weight: 900;
+        color: #fff;
+        line-height: 1.1;
+        margin-bottom: 18px;
+        text-shadow: none;
+        letter-spacing: -.5px;
+    }
+
+    .ix-title span {
+        background: linear-gradient(90deg, var(--g), var(--teal));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .ix-sub {
+        font-size: 1.05rem;
+        color: rgba(255,255,255,.62);
+        line-height: 1.7;
+        margin-bottom: 36px;
+        max-width: 500px;
+    }
+
+    .ix-btns { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 48px; }
+
+    .ix-btn-main {
+        display: inline-flex; align-items: center; gap: 9px;
+        padding: 13px 28px;
+        background: linear-gradient(135deg, var(--g), var(--teal));
+        color: #fff !important;
+        border: none; border-radius: 14px;
+        font-weight: 800; font-size: .95rem;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(29,185,84,.42);
+        transition: all .25s;
+    }
+    .ix-btn-main:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(29,185,84,.55); color: #fff !important; }
+
+    .ix-btn-sec {
+        display: inline-flex; align-items: center; gap: 9px;
+        padding: 13px 28px;
+        background: rgba(255,255,255,.08);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 14px;
+        font-weight: 700; font-size: .95rem;
+        text-decoration: none;
+        transition: all .25s;
+        backdrop-filter: blur(6px);
+    }
+    .ix-btn-sec:hover { background: rgba(255,255,255,.14); color: #fff !important; }
+
+
+    /* ── SECTION HEADER ───────────────────────────────── */
+    .ix-tag {
+        display: inline-block;
+        background: #e6f9ee; color: var(--g-d);
+        font-size: .72rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: .9px;
+        padding: 5px 14px; border-radius: 100px;
+        margin-bottom: 10px;
+    }
+
+    .ix-h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 900; color: #1a2332; margin-bottom: 6px; }
+    .ix-lead { font-size: .95rem; color: var(--muted); line-height: 1.65; max-width: 520px; }
+
+    /* ── ROLE CARDS ───────────────────────────────────── */
+    .ix-roles { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; margin-top: 40px; }
+
+    .ix-role {
+        border-radius: 22px;
+        padding: 30px;
+        position: relative; overflow: hidden;
+        transition: transform .25s, box-shadow .25s;
+        cursor: default;
+    }
+    .ix-role:hover { transform: translateY(-6px); }
+
+    .ix-role.r { background: linear-gradient(135deg,#fff5f5,#fff0f0); box-shadow: 0 4px 24px rgba(255,107,107,.1); }
+    .ix-role.g { background: linear-gradient(135deg,#f0fff8,#e6f9ee); box-shadow: 0 4px 24px rgba(29,185,84,.1); }
+    .ix-role.a { background: linear-gradient(135deg,#fffdf0,#fff8e6); box-shadow: 0 4px 24px rgba(255,179,71,.12); }
+
+    .ix-role::before {
+        content:''; position: absolute;
+        width:120px; height:120px; border-radius:50%;
+        top:-30px; right:-30px; opacity:.12;
+    }
+    .ix-role.r::before { background: var(--coral); }
+    .ix-role.g::before { background: var(--g); }
+    .ix-role.a::before { background: var(--amber); }
+
+    .ix-role-ico {
+        width: 52px; height: 52px; border-radius: 15px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.4rem; margin-bottom: 16px;
+    }
+    .r .ix-role-ico { background: rgba(255,107,107,.14); color: var(--coral); }
+    .g .ix-role-ico { background: rgba(29,185,84,.14);  color: var(--g); }
+    .a .ix-role-ico { background: rgba(255,179,71,.16); color: #d97706; }
+
+    .ix-role h4 { font-weight: 900; font-size: 1.05rem; margin-bottom: 8px; }
+    .ix-role p  { font-size: .83rem; color: var(--muted); line-height: 1.65; margin-bottom: 16px; }
+
+    .ix-role-list { list-style: none; padding: 0; margin: 0; }
+    .ix-role-list li {
+        display: flex; align-items: center; gap: 8px;
+        font-size: .8rem; font-weight: 600; color: var(--muted); padding: 4px 0;
+    }
+    .ix-role-list li i { color: var(--g); font-size: .65rem; }
+
+    /* ── SERVICES DARK BLOCK ──────────────────────────── */
+    .ix-services-wrap {
+        background: linear-gradient(135deg, var(--dark) 0%, var(--dark2) 100%);
+        border-radius: 28px;
+        padding: 52px 48px;
+        margin-bottom: 60px;
+    }
+
+    .ix-services-wrap .ix-tag  { background: rgba(29,185,84,.15); color: var(--g); }
+    .ix-services-wrap .ix-h2   { color: #fff; }
+    .ix-services-wrap .ix-lead { color: rgba(255,255,255,.52); }
+
+    .ix-svc-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; margin-top: 36px; }
+
+    .ix-svc {
+        background: rgba(255,255,255,.06);
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 18px; padding: 24px;
+        transition: all .25s;
+    }
+    .ix-svc:hover { background: rgba(255,255,255,.1); transform: translateY(-4px); border-color: rgba(29,185,84,.35); }
+
+    .ix-svc-ico {
+        width: 48px; height: 48px; border-radius: 13px;
+        background: rgba(29,185,84,.14); color: var(--g);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.3rem; margin-bottom: 14px;
+    }
+
+    .ix-svc h5 { color: #fff; font-weight: 800; font-size: .95rem; margin-bottom: 7px; }
+    .ix-svc p  { color: rgba(255,255,255,.48); font-size: .8rem; line-height: 1.6; margin-bottom: 14px; }
+
+    .ix-price {
+        display: inline-block;
+        background: rgba(29,185,84,.18);
+        border: 1px solid rgba(29,185,84,.28);
+        color: var(--g); font-weight: 800; font-size: .78rem;
+        padding: 4px 11px; border-radius: 8px;
+    }
+
+    .ix-svc-footer { text-align: center; margin-top: 28px; }
+
+    .ix-btn-green {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 12px 28px;
+        background: linear-gradient(135deg, var(--g), var(--teal));
+        color: #fff !important; border: none; border-radius: 13px;
+        font-weight: 800; font-size: .9rem;
+        text-decoration: none;
+        box-shadow: 0 6px 20px rgba(29,185,84,.38);
+        transition: all .22s;
+    }
+    .ix-btn-green:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(29,185,84,.5); color: #fff !important; }
+
+    /* ── VOLUNTEER ────────────────────────────────────── */
+    .ix-vol-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; align-items: center; margin-bottom: 60px; }
+
+    .ix-vtasks { display: flex; flex-direction: column; gap: 13px; margin-top: 28px; }
+
+    .ix-vtask {
+        display: flex; align-items: center; gap: 15px;
+        padding: 16px 18px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        transition: all .2s;
+        box-shadow: 0 2px 10px rgba(0,0,0,.04);
+    }
+    .ix-vtask:hover { border-color: var(--g); box-shadow: 0 4px 20px rgba(29,185,84,.12); transform: translateX(4px); }
+
+    .ix-vtask-ico {
+        width: 46px; height: 46px; border-radius: 13px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem; flex-shrink: 0;
+    }
+
+    .ix-vtask-name { font-weight: 700; font-size: .88rem; margin-bottom: 2px; }
+    .ix-vtask-desc { font-size: .78rem; color: var(--muted); }
+
+    .ix-vtask-badge {
+        margin-left: auto; flex-shrink: 0;
+        font-size: .72rem; font-weight: 700;
+        padding: 4px 10px; border-radius: 8px;
+    }
+
+    .ix-vol-img {
+        border-radius: 24px; overflow: hidden; position: relative;
+        box-shadow: 0 20px 60px rgba(0,0,0,.12);
+    }
+    .ix-vol-img img { width: 100%; height: 420px; object-fit: cover; display: block; }
+
+    /* ── CONTACTS DARK ────────────────────────────────── */
+    .ix-contacts {
+        background: linear-gradient(135deg, #0f2d1a 0%, #1a4731 100%);
+        border-radius: 28px;
+        padding: 52px 48px;
+        margin-bottom: 0;
+        color: #fff;
+    }
+
+    .ix-contacts .ix-tag  { background: rgba(29,185,84,.2); color: var(--g); }
+    .ix-contacts .ix-h2   { color: #fff; }
+    .ix-contacts .ix-lead { color: rgba(255,255,255,.5); }
+
+    .ix-contact-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; margin-top: 36px; }
+
+    .ix-contact-card {
+        background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.1);
+        border-radius: 18px; padding: 24px 20px;
+        transition: all .25s;
+    }
+    .ix-contact-card:hover { background: rgba(255,255,255,.12); transform: translateY(-4px); }
+
+    .ix-contact-card .ci {
+        width: 46px; height: 46px; border-radius: 13px;
+        background: rgba(29,185,84,.18); color: var(--g);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem; margin-bottom: 14px;
+    }
+
+    .ix-contact-card h6 { color: rgba(255,255,255,.5); font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 7px; }
+    .ix-contact-card p  { color: #fff; font-weight: 700; font-size: .9rem; line-height: 1.5; margin: 0; }
+    .ix-contact-card small { color: rgba(255,255,255,.42); font-size: .75rem; }
+
+    .ix-hours {
+        background: rgba(255,255,255,.07);
+        border-radius: 14px; padding: 16px 18px; margin-top: 8px;
+    }
+    .ix-hours p { margin-bottom: 6px; color: rgba(255,255,255,.75); font-size: .82rem; }
+    .ix-hours p:last-child { margin-bottom: 0; }
+
+    .ix-socials { display: flex; gap: 10px; margin-top: 32px; }
+    .ix-soc {
+        width: 42px; height: 42px; border-radius: 11px;
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.12);
+        display: flex; align-items: center; justify-content: center;
+        color: rgba(255,255,255,.65); text-decoration: none;
+        font-size: .95rem; transition: all .2s;
+    }
+    .ix-soc:hover { background: var(--g); color: #fff; border-color: var(--g); transform: translateY(-2px); }
+
+    .ix-copyright {
+        text-align: center; margin-top: 32px;
+        padding-top: 28px; border-top: 1px solid rgba(255,255,255,.14);
+        font-size: .82rem; color: rgba(255,255,255,.38); font-weight: 600;
+    }
+
+    /* ── SCROLL ANIMATION ─────────────────────────────── */
+    .ix-fade {
+        opacity: 0; transform: translateY(26px);
+        transition: opacity .55s ease, transform .55s ease;
+    }
+    .ix-fade.in { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ───────────────────────────────────── */
+    @@media (max-width: 1100px) {
+        .ix-roles { grid-template-columns: 1fr 1fr; }
+        .ix-svc-grid { grid-template-columns: 1fr 1fr; }
+        .ix-contact-grid { grid-template-columns: 1fr 1fr; }
+        .ix-vol-wrap { grid-template-columns: 1fr; }
+        .ix-vol-img { order: -1; }
+    }
+
+    @@media (max-width: 700px) {
+        .ix-hero-inner { padding: 50px 24px; }
+        .ix-services-wrap, .ix-contacts { padding: 36px 22px; }
+        .ix-roles { grid-template-columns: 1fr; }
+        .ix-svc-grid { grid-template-columns: 1fr; }
+        .ix-contact-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<!-- ═══════════════════════════════════════════════════
+     HERO
+════════════════════════════════════════════════════ -->
+<div class="ix-hero">
+    <div class="ix-hero-bg"></div>
+    <div class="ix-hero-inner">
+        <div>
+            <div class="ix-badge"><i class="fas fa-shield-alt"></i> Ветеринарная клиника в Бишкеке</div>
+            <h1 class="ix-title">Империя животных —<br><span>забота о питомцах</span></h1>
+            <p class="ix-sub">Современная клиника с профессиональными ветеринарами, онлайн-записью и поддержкой волонтёров. Ваш питомец в надёжных руках.</p>
+
+            <div class="ix-btns">
+                @if (!User.Identity!.IsAuthenticated)
+                {
+                    <a asp-controller="Account" asp-action="Register" class="ix-btn-main">
+                        <i class="fas fa-user-plus"></i>Зарегистрироваться
+                    </a>
+                    <a asp-controller="Account" asp-action="Login" class="ix-btn-sec">
+                        <i class="fas fa-sign-in-alt"></i>Войти
+                    </a>
+                }
+                else if (User.IsInRole("Client"))
+                {
+                    <a asp-controller="Client" asp-action="BookAppointment" class="ix-btn-main">
+                        <i class="fas fa-calendar-plus"></i>Записаться на приём
+                    </a>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     ДЛЯ КОГО МЫ РАБОТАЕМ
+════════════════════════════════════════════════════ -->
+<div class="mb-5 ix-fade">
+    <div class="ix-tag">Для кого мы работаем</div>
+    <h2 class="ix-h2">Всё в одном месте</h2>
+    <p class="ix-lead">Удобный личный кабинет для каждой роли — владельцы, врачи и волонтёры работают в единой системе.</p>
+    <div class="ix-roles">
+        <div class="ix-role r">
+            <div class="ix-role-ico"><i class="fas fa-heart"></i></div>
+            <h4>Владельцам питомцев</h4>
+            <p>Записывайтесь на приём онлайн, следите за статусом и храните историю болезней своих любимцев.</p>
+            <ul class="ix-role-list">
+                <li><i class="fas fa-circle"></i>Онлайн-запись к ветеринару</li>
+                <li><i class="fas fa-circle"></i>История обращений и диагнозов</li>
+                <li><i class="fas fa-circle"></i>Управление профилями питомцев</li>
+            </ul>
+        </div>
+        <div class="ix-role g">
+            <div class="ix-role-ico"><i class="fas fa-stethoscope"></i></div>
+            <h4>Ветеринарным врачам</h4>
+            <p>Управляйте расписанием, ведите медицинские карты пациентов и отслеживайте статистику приёмов.</p>
+            <ul class="ix-role-list">
+                <li><i class="fas fa-circle"></i>Список назначенных приёмов</li>
+                <li><i class="fas fa-circle"></i>Ведение медицинских карт</li>
+                <li><i class="fas fa-circle"></i>Статистика нагрузки</li>
+            </ul>
+        </div>
+        <div class="ix-role a">
+            <div class="ix-role-ico"><i class="fas fa-hands-helping"></i></div>
+            <h4>Волонтёрам</h4>
+            <p>Помогайте бездомным животным — берите задачи по транспортировке, поиску передержки и уходу.</p>
+            <ul class="ix-role-list">
+                <li><i class="fas fa-circle"></i>Список доступных задач</li>
+                <li><i class="fas fa-circle"></i>Принятие и закрытие задач</li>
+                <li><i class="fas fa-circle"></i>История вашей активности</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     УСЛУГИ
+════════════════════════════════════════════════════ -->
+<div class="ix-services-wrap ix-fade">
+    <div class="ix-tag">Наши услуги</div>
+    <h2 class="ix-h2">Полный спектр ветеринарной помощи</h2>
+    <p class="ix-lead">От профилактики до хирургии — всё под одной крышей с современным оборудованием.</p>
+
+    <div class="ix-svc-grid">
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-heartbeat"></i></div>
+            <h5>Первичный приём</h5>
+            <p>Полный осмотр питомца, постановка диагноза и назначение лечения.</p>
+            <span class="ix-price">от 500 сом</span>
+        </div>
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-syringe"></i></div>
+            <h5>Вакцинация</h5>
+            <p>Все виды прививок с использованием сертифицированных вакцин.</p>
+            <span class="ix-price">от 800 сом</span>
+        </div>
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-microscope"></i></div>
+            <h5>Лабораторные анализы</h5>
+            <p>Собственная лаборатория. Результаты в день обращения.</p>
+            <span class="ix-price">от 600 сом</span>
+        </div>
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-cut"></i></div>
+            <h5>Хирургия</h5>
+            <p>Стерилизация, кастрация, полостные операции в стерильном блоке.</p>
+            <span class="ix-price">от 3 000 сом</span>
+        </div>
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-tooth"></i></div>
+            <h5>Стоматология</h5>
+            <p>Чистка ультразвуком, удаление зубного камня под анестезией.</p>
+            <span class="ix-price">от 1 200 сом</span>
+        </div>
+        <div class="ix-svc">
+            <div class="ix-svc-ico"><i class="fas fa-x-ray"></i></div>
+            <h5>УЗИ и рентген</h5>
+            <p>Цифровая диагностика внутренних органов без боли и стресса.</p>
+            <span class="ix-price">от 700 сом</span>
+        </div>
+    </div>
+
+    <div class="ix-svc-footer">
+        @if (User.IsInRole("Client"))
+        {
+            <a asp-controller="Client" asp-action="Services" class="ix-btn-green">
+                <i class="fas fa-list-alt"></i>Все услуги с ценами
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="ix-btn-green">
+                <i class="fas fa-sign-in-alt"></i>Посмотреть все услуги
+            </a>
+        }
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     ВОЛОНТЁРЫ
+════════════════════════════════════════════════════ -->
+<div class="ix-vol-wrap ix-fade" style="margin-top:60px">
+    <div class="ix-vol-img">
+        <img src="https://images.pexels.com/photos/4587998/pexels-photo-4587998.jpeg" alt="Волонтёры с животными">
+    </div>
+    <div>
+        <div class="ix-tag">Волонтёрство</div>
+        <h2 class="ix-h2">Помогите тем,<br>кто не может сам</h2>
+        <p class="ix-lead">Бездомные животные нуждаются в вашей помощи прямо сейчас. Присоединяйтесь к команде волонтёров клиники.</p>
+
+        <div class="ix-vtasks">
+            <div class="ix-vtask">
+                <div class="ix-vtask-ico" style="background:rgba(59,130,246,.1);color:#3b82f6"><i class="fas fa-car-side"></i></div>
+                <div><div class="ix-vtask-name">Транспортировка</div><div class="ix-vtask-desc">Довезти животное до клиники</div></div>
+                <span class="ix-vtask-badge" style="background:#eff6ff;color:#3b82f6">3 задачи</span>
+            </div>
+            <div class="ix-vtask">
+                <div class="ix-vtask-ico" style="background:rgba(29,185,84,.1);color:var(--g)"><i class="fas fa-home"></i></div>
+                <div><div class="ix-vtask-name">Поиск передержки</div><div class="ix-vtask-desc">Временное жильё для питомца</div></div>
+                <span class="ix-vtask-badge" style="background:#f0fff8;color:var(--g-d)">5 задач</span>
+            </div>
+            <div class="ix-vtask">
+                <div class="ix-vtask-ico" style="background:rgba(255,107,107,.1);color:var(--coral)"><i class="fas fa-hand-holding-heart"></i></div>
+                <div><div class="ix-vtask-name">Уход и наблюдение</div><div class="ix-vtask-desc">Помощь в реабилитации</div></div>
+                <span class="ix-vtask-badge" style="background:#fff5f5;color:#dc2626">2 задачи</span>
+            </div>
+        </div>
+
+        @if (!User.Identity!.IsAuthenticated || User.IsInRole("Volunteer"))
+        {
+            <a asp-controller="@(User.IsInRole("Volunteer") ? "Volunteer" : "Account")"
+               asp-action="@(User.IsInRole("Volunteer") ? "Tasks" : "Register")"
+               class="ix-btn-main" style="margin-top:24px;display:inline-flex">
+                <i class="fas fa-hands-helping"></i>Стать волонтёром
+            </a>
+        }
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     КОНТАКТЫ
+════════════════════════════════════════════════════ -->
+<div class="ix-contacts ix-fade" style="margin-top:60px">
+    <div class="ix-tag">Контакты</div>
+    <h2 class="ix-h2">Мы всегда на связи</h2>
+    <p class="ix-lead">Экстренная линия работает круглосуточно, 7 дней в неделю.</p>
+
+    <div class="ix-contact-grid">
+        <div class="ix-contact-card">
+            <div class="ci"><i class="fas fa-map-marker-alt"></i></div>
+            <h6>Адрес</h6>
+            <p>г. Бишкек, ул. Айтматова 66</p>
+            <small>Центральный район, рядом с парком</small>
+        </div>
+        <div class="ix-contact-card">
+            <div class="ci"><i class="fas fa-phone"></i></div>
+            <h6>Телефон</h6>
+            <p>+996 707 826 956</p>
+            <small>Приём звонков: круглосуточно</small>
+        </div>
+        <div class="ix-contact-card">
+            <div class="ci"><i class="fas fa-envelope"></i></div>
+            <h6>Email</h6>
+            <p>info@vetcare.kg</p>
+            <small>Ответим в течение 2 часов</small>
+        </div>
+        <div class="ix-contact-card">
+            <div class="ci"><i class="fas fa-clock"></i></div>
+            <h6>Часы работы</h6>
+            <div class="ix-hours">
+                <p><i class="fas fa-sun me-1"></i>Пн–Пт: 08:00–20:00</p>
+                <p><i class="fas fa-cloud-sun me-1"></i>Сб: 09:00–18:00</p>
+                <p><i class="fas fa-moon me-1"></i>Вс: 10:00–16:00</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="ix-socials">
+        <a href="#" class="ix-soc"><i class="fab fa-instagram"></i></a>
+        <a href="#" class="ix-soc"><i class="fab fa-telegram"></i></a>
+        <a href="#" class="ix-soc"><i class="fab fa-whatsapp"></i></a>
+        <a href="#" class="ix-soc"><i class="fab fa-facebook-f"></i></a>
+        <a href="#" class="ix-soc"><i class="fab fa-youtube"></i></a>
+    </div>
+
+    <div class="ix-copyright">
+        <p>&copy; @DateTime.Now.Year Империя животных — Ветеринарная клиника в Бишкеке. Забота о здоровье ваших питомцев с 2015 года.</p>
+        <p class="mt-1" style="font-size:.77rem">* В экстренных случаях звоните по номеру +996 707 826 956</p>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) e.target.classList.add('in');
+            });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.ix-fade').forEach(function (el) { obs.observe(el); });
+    })();
+</script>

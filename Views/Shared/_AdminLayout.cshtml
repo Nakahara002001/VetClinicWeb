@@ -1,0 +1,701 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject VetClinicWeb.Data.ApplicationDbContext _layoutDb
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Империя животных</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        /* ══════════════════════════════════════
+           БАЗОВЫЕ ПЕРЕМЕННЫЕ — ADMIN PURPLE
+        ══════════════════════════════════════ */
+        :root {
+            --sb-w:       280px;
+            --sb-bg:      #13111e;
+            --sb-hover:   rgba(255,255,255,.06);
+            --accent:     #8b5cf6;
+            --accent2:    #a78bfa;
+            --accent-grd: linear-gradient(135deg,#7c3aed,#a78bfa);
+            --indigo:     #6366f1;
+            --green:      #10b981;
+            --coral:      #f87171;
+            --amber:      #fbbf24;
+            --sky:        #38bdf8;
+            --body-bg:    #f1f0f7;
+            --card-bg:    #ffffff;
+            --txt:        #1e1b2e;
+            --muted:      #7c7a8e;
+            --border:     #e5e3f0;
+            --radius:     14px;
+            --shadow:     0 2px 16px rgba(100,80,180,.09);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--body-bg);
+            color: var(--txt);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ══════════════════════════════════════
+           САЙДБАР
+        ══════════════════════════════════════ */
+        .adm-sidebar {
+            width: var(--sb-w);
+            min-width: var(--sb-w);
+            background: var(--sb-bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 200;
+            overflow-y: auto;
+        }
+        .adm-sidebar::-webkit-scrollbar { width: 3px; }
+        .adm-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 3px; }
+
+        /* Логотип */
+        .sb-logo {
+            padding: 24px 20px 18px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            text-decoration: none;
+            display: block;
+        }
+        .sb-logo-icon {
+            width: 46px; height: 46px;
+            background: var(--accent-grd);
+            border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; color: #fff;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 14px rgba(124,58,237,.4);
+        }
+        .sb-logo-title {
+            font-size: 1rem; font-weight: 800;
+            color: #fff; letter-spacing: .2px; display: block;
+        }
+        .sb-logo-sub {
+            font-size: .63rem; color: rgba(255,255,255,.3);
+            letter-spacing: 1.2px; text-transform: uppercase;
+            margin-top: 3px; display: block;
+        }
+
+        /* Аватар администратора */
+        .sb-user {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            display: flex; align-items: center; gap: 11px;
+        }
+        .sb-av {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: var(--accent-grd);
+            display: flex; align-items: center; justify-content: center;
+            font-size: .88rem; font-weight: 800; color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(124,58,237,.35);
+        }
+        .sb-user-name { font-size: .84rem; font-weight: 700; color: #fff; line-height: 1.3; }
+        .sb-user-role {
+            font-size: .68rem; color: var(--accent2);
+            margin-top: 3px; display: flex; align-items: center; gap: 5px;
+        }
+        .online-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #22c55e; display: inline-block;
+            animation: adm-pulse 2s infinite;
+        }
+
+        /* Навигация */
+        .sb-nav { padding: 12px 8px; flex: 1; }
+        .sb-section {
+            font-size: .6rem; font-weight: 700;
+            color: rgba(255,255,255,.22); letter-spacing: 1.4px;
+            text-transform: uppercase; padding: 14px 12px 5px;
+        }
+        .sb-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 13px; border-radius: 10px;
+            color: rgba(255,255,255,.5); font-size: .845rem; font-weight: 500;
+            text-decoration: none; margin-bottom: 1px;
+            transition: all .16s; position: relative; cursor: pointer;
+            border: none; background: none; width: 100%; text-align: left;
+        }
+        .sb-item:hover { background: var(--sb-hover); color: rgba(255,255,255,.85); }
+        .sb-item.active {
+            background: rgba(139,92,246,.15);
+            color: #fff;
+        }
+        .sb-item.active::before {
+            content: '';
+            position: absolute; left: 0; top: 17%; bottom: 17%;
+            width: 3px; border-radius: 2px;
+            background: var(--accent-grd);
+        }
+        .sb-item i { width: 17px; text-align: center; font-size: .88rem; flex-shrink: 0; }
+        .sb-badge {
+            margin-left: auto;
+            background: var(--coral); color: #fff;
+            font-size: .59rem; font-weight: 800;
+            padding: 2px 7px; border-radius: 20px; min-width: 20px; text-align: center;
+        }
+        .sb-badge.green  { background: var(--green); }
+        .sb-badge.amber  { background: var(--amber); color: #000; }
+        .sb-item.danger { color: var(--coral) !important; }
+        .sb-item.danger:hover { background: rgba(248,113,113,.1); }
+
+        /* Нижний блок */
+        .sb-footer {
+            padding: 12px 8px;
+            border-top: 1px solid rgba(255,255,255,.07);
+        }
+        .sb-ver {
+            font-size: .61rem; color: rgba(255,255,255,.15);
+            text-align: center; margin-top: 10px; padding: 0 12px;
+        }
+
+        /* ══════════════════════════════════════
+           ОСНОВНАЯ ОБЛАСТЬ
+        ══════════════════════════════════════ */
+        .adm-main {
+            margin-left: var(--sb-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-width: 0;
+        }
+
+        /* Топбар */
+        .adm-topbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            height: 62px;
+            padding: 0 26px;
+            display: flex; align-items: center; gap: 14px;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 1px 8px rgba(100,80,180,.07);
+        }
+        .adm-tb-left { flex: 1; }
+        .adm-tb-greeting {
+            font-size: .97rem; font-weight: 800; color: var(--txt); line-height: 1.2;
+        }
+        .adm-tb-date {
+            font-size: .72rem; color: var(--muted); margin-top: 2px;
+        }
+        .adm-tb-right { display: flex; align-items: center; gap: 9px; }
+        .tb-chip {
+            height: 34px; padding: 0 14px;
+            border-radius: 9px; border: 1.5px solid var(--border);
+            background: #fff; color: var(--muted);
+            font-size: .78rem; font-weight: 600;
+            display: flex; align-items: center; gap: 7px;
+            text-decoration: none; transition: all .16s; cursor: pointer;
+        }
+        .tb-chip:hover { border-color: var(--accent); color: var(--accent); background: #f5f0ff; }
+        .tb-icon {
+            width: 34px; height: 34px; border-radius: 9px;
+            border: 1.5px solid var(--border); background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--muted); cursor: pointer; transition: all .16s;
+            position: relative; font-size: .88rem; text-decoration: none;
+        }
+        .tb-icon:hover { border-color: var(--accent); color: var(--accent); background: #f5f0ff; }
+        .tb-av {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: var(--accent-grd);
+            display: flex; align-items: center; justify-content: center;
+            font-size: .8rem; font-weight: 800; color: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(124,58,237,.3);
+        }
+
+        /* Контент */
+        .adm-content {
+            padding: 22px 26px 32px;
+            flex: 1;
+        }
+
+        /* ══════════════════════════════════════
+           ГЛОБАЛЬНЫЕ УТИЛИТЫ ДЛЯ ADMIN-СТРАНИЦ
+        ══════════════════════════════════════ */
+        .card {
+            border: none !important;
+            border-radius: var(--radius) !important;
+            box-shadow: var(--shadow) !important;
+        }
+        .card-header {
+            border-radius: var(--radius) var(--radius) 0 0 !important;
+            background: #fff !important;
+            border-bottom: 1px solid var(--border) !important;
+            font-weight: 700; padding: 14px 20px !important;
+        }
+
+        /* Плитки статистики */
+        .adm-stat {
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px 22px;
+            display: flex; align-items: center; gap: 16px;
+            transition: transform .18s, box-shadow .18s;
+            text-decoration: none; color: inherit;
+        }
+        .adm-stat:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(100,80,180,.14); color: inherit; }
+        .adm-stat-icon {
+            width: 54px; height: 54px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+        .adm-stat-icon.purple { background: rgba(139,92,246,.12); color: var(--accent); }
+        .adm-stat-icon.green  { background: rgba(16,185,129,.12); color: var(--green); }
+        .adm-stat-icon.amber  { background: rgba(251,191,36,.15);  color: #d97706; }
+        .adm-stat-icon.sky    { background: rgba(56,189,248,.12);  color: #0284c7; }
+        .adm-stat-icon.coral  { background: rgba(248,113,113,.12); color: #dc2626; }
+        .adm-stat-icon.indigo { background: rgba(99,102,241,.12);  color: var(--indigo); }
+        .adm-stat-num  { font-size: 1.7rem; font-weight: 800; line-height: 1; color: var(--txt); }
+        .adm-stat-lbl  { font-size: .74rem; color: var(--muted); margin-top: 4px; }
+        .adm-stat-sub  { font-size: .68rem; color: var(--muted); margin-top: 3px; }
+
+        /* Заголовки страниц */
+        .adm-page-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px;
+            margin-bottom: 20px;
+        }
+        .adm-page-title {
+            font-size: 1.25rem; font-weight: 800; color: var(--txt);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .adm-page-title-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: var(--accent-grd);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; color: #fff;
+        }
+
+        /* Таблицы */
+        .table th {
+            font-size: .74rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .04em;
+            color: var(--muted); border-bottom: 2px solid var(--border) !important;
+            background: #faf9ff !important; white-space: nowrap;
+        }
+        .table td { font-size: .875rem; vertical-align: middle; }
+        .table-hover tbody tr:hover { background: #f8f5ff !important; }
+
+        /* Бейджи статусов */
+        .badge-waiting    { background:#fff8e1; color:#b45309; padding:4px 10px; border-radius:20px; font-size:.71rem; font-weight:700; }
+        .badge-inprogress { background:#eff6ff; color:#1d4ed8; padding:4px 10px; border-radius:20px; font-size:.71rem; font-weight:700; }
+        .badge-done       { background:#f0fdf4; color:#15803d; padding:4px 10px; border-radius:20px; font-size:.71rem; font-weight:700; }
+        .badge-cancelled  { background:#fef2f2; color:#dc2626; padding:4px 10px; border-radius:20px; font-size:.71rem; font-weight:700; }
+
+        /* Кнопки */
+        .btn-adm-primary {
+            background: var(--accent-grd);
+            color: #fff; border: none;
+            padding: 8px 18px; border-radius: 9px; font-weight: 600; font-size: .855rem;
+            transition: opacity .16s, transform .14s;
+        }
+        .btn-adm-primary:hover { opacity: .88; color: #fff; transform: translateY(-1px); }
+        .btn-back {
+            background: #fff; border: 1.5px solid var(--border);
+            color: var(--muted); padding: 7px 16px;
+            border-radius: 9px; font-weight: 600; font-size: .845rem;
+            text-decoration: none; transition: all .15s;
+        }
+        .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Форм-группа */
+        .form-label { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+        .form-control, .form-select { border-radius: 9px !important; border-color: var(--border) !important; font-size: .875rem !important; }
+        .form-control:focus, .form-select:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(139,92,246,.12) !important; }
+
+        /* Анимация pulse */
+        @@keyframes adm-pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+    </style>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+
+@{
+    var adminFullName = User.Identity?.Name ?? "Администратор";
+    var nameParts     = adminFullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var adminInitials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[1][0]}"
+        : adminFullName[..Math.Min(2, adminFullName.Length)];
+    var adminFirst = nameParts.FirstOrDefault() ?? adminFullName;
+
+    var nowH  = DateTime.Now.Hour;
+    var greet = nowH < 12 ? "Доброе утро" : nowH < 17 ? "Добрый день" : "Добрый вечер";
+    var today = DateTime.Today.ToString("dddd, d MMMM yyyy",
+                    new System.Globalization.CultureInfo("ru-RU"));
+
+    var curAction     = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var curController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    string NavCls(params string[] actions) =>
+        actions.Contains(curAction) ? "sb-item active" : "sb-item";
+}
+
+<!-- ══════ САЙДБАР ══════ -->
+<aside class="adm-sidebar">
+
+    <!-- Логотип -->
+    <a asp-controller="Admin" asp-action="Dashboard" class="sb-logo">
+        <div class="sb-logo-icon"><i class="fas fa-shield-halved"></i></div>
+        <span class="sb-logo-title">Империя животных</span>
+        <span class="sb-logo-sub">Панель администратора</span>
+    </a>
+
+    <!-- Аватар администратора -->
+    <div class="sb-user">
+        <div class="sb-av">@adminInitials</div>
+        <div>
+            <div class="sb-user-name">@adminFullName</div>
+            <div class="sb-user-role">
+                <span class="online-dot"></span> Администратор
+            </div>
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    <nav class="sb-nav">
+
+        <div class="sb-section">Главное</div>
+
+        <a asp-controller="Admin" asp-action="Dashboard" class="@NavCls("Dashboard")">
+            <i class="fas fa-gauge-high"></i>
+            Панель управления
+        </a>
+
+        <div class="sb-section">Управление</div>
+
+        <a asp-controller="Admin" asp-action="Users" class="@NavCls("Users","CreateUser","EditUser")">
+            <i class="fas fa-users"></i>
+            Пользователи
+        </a>
+
+        <a asp-controller="Admin" asp-action="Animals" class="@NavCls("Animals","CreateAnimal","EditAnimal","AnimalDetails")">
+            <i class="fas fa-paw"></i>
+            Животные
+        </a>
+
+        <a asp-controller="Admin" asp-action="Services" class="@NavCls("Services","CreateService","EditService")">
+            <i class="fas fa-stethoscope"></i>
+            Услуги
+        </a>
+
+        <a asp-controller="Admin" asp-action="Appointments" class="@NavCls("Appointments","CreateAppointment","EditAppointment","ConflictingAppointments")">
+            <i class="fas fa-calendar-check"></i>
+            Записи на приём
+        </a>
+
+        <a asp-controller="Admin" asp-action="Inventory" class="@NavCls("Inventory","CreateInventoryItem","EditInventoryItem","InventoryMovements","AddInventoryMovement")">
+            <i class="fas fa-boxes-stacked"></i>
+            Склад и инвентарь
+        </a>
+
+        <div class="sb-section">Волонтёры</div>
+
+        <a asp-controller="Admin" asp-action="VolunteerTasks" class="@NavCls("VolunteerTasks","CreateVolunteerTask","EditVolunteerTask")">
+            <i class="fas fa-hands-helping"></i>
+            Волонтёрские задачи
+        </a>
+
+        <div class="sb-section">Аналитика</div>
+
+        <a asp-controller="Admin" asp-action="Analytics" class="@NavCls("Analytics")">
+            <i class="fas fa-chart-line"></i>
+            Аналитика
+        </a>
+
+        <a asp-controller="Admin" asp-action="AppointmentsReport" class="@NavCls("AppointmentsReport")">
+            <i class="fas fa-calendar-days"></i>
+            Отчёт по приёмам
+        </a>
+
+        <a asp-controller="Admin" asp-action="FinanceReport" class="@NavCls("FinanceReport","FinanceReports")">
+            <i class="fas fa-money-bill-trend-up"></i>
+            Финансовый отчёт
+        </a>
+
+        <a asp-controller="Admin" asp-action="InventoryReport" class="@NavCls("InventoryReport")">
+            <i class="fas fa-warehouse"></i>
+            Отчёт по складу
+        </a>
+
+        <a asp-controller="Admin" asp-action="StaffReport" class="@NavCls("StaffReport")">
+            <i class="fas fa-user-doctor"></i>
+            Отчёт по персоналу
+        </a>
+
+        <div class="sb-section">Система</div>
+
+        <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sb-item danger">
+                <i class="fas fa-right-from-bracket"></i>
+                Выйти
+            </button>
+        </form>
+
+    </nav>
+
+    <div class="sb-ver">Империя животных &copy; @DateTime.Now.Year &middot; Admin v2.0</div>
+
+</aside>
+
+<!-- ══════ ОСНОВНАЯ ОБЛАСТЬ ══════ -->
+<div class="adm-main">
+
+    <!-- Топбар -->
+    <header class="adm-topbar">
+        <div class="adm-tb-left">
+            <div class="adm-tb-greeting">@greet, @adminFirst! 👋</div>
+            <div class="adm-tb-date">
+                <i class="fas fa-calendar-day me-1"></i>@today
+            </div>
+        </div>
+        <div class="adm-tb-right">
+            <a asp-controller="Admin" asp-action="Analytics" class="tb-chip" title="Аналитика">
+                <i class="fas fa-chart-pie"></i> Аналитика
+            </a>
+            <a asp-controller="Admin" asp-action="Inventory" class="tb-icon" title="Склад">
+                <i class="fas fa-boxes-stacked"></i>
+            </a>
+            <div class="tb-av" title="@adminFullName">@adminInitials</div>
+        </div>
+    </header>
+
+    <!-- Контент страницы -->
+    <div class="adm-content">
+        @RenderBody()
+    </div>
+
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+
+<!-- ══════════ Универсальный модал выбора дат для PDF ══════════ -->
+<div class="modal fade" id="pdfDateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content" style="border-radius:16px;overflow:hidden;border:none;
+                                          box-shadow:0 8px 40px rgba(0,0,0,.18);">
+            <!-- Шапка -->
+            <div class="modal-header border-0 pb-0"
+                 style="background:var(--accent-grd);padding:24px 28px 16px;">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span style="background:rgba(255,255,255,.2);border-radius:8px;
+                                     padding:6px 10px;font-size:1.1rem;">📄</span>
+                        <h5 class="modal-title fw-bold text-white mb-0" id="pdfDateModalTitle">
+                            Экспорт PDF
+                        </h5>
+                    </div>
+                    <p class="text-white mb-0" style="opacity:.8;font-size:.83rem;">
+                        Выберите период для формирования отчёта
+                    </p>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-auto"
+                        data-bs-dismiss="modal" style="opacity:.7;"></button>
+            </div>
+
+            <!-- Тело -->
+            <div class="modal-body" style="padding:24px 28px;">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small text-muted mb-1">
+                            <i class="fas fa-calendar me-1"></i>Дата с
+                        </label>
+                        <input type="date" id="pdfStartDate" class="form-control"
+                               style="border-radius:10px;border:2px solid #e8e8e8;
+                                      font-weight:600;color:#333;">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small text-muted mb-1">
+                            <i class="fas fa-calendar-check me-1"></i>Дата по
+                        </label>
+                        <input type="date" id="pdfEndDate" class="form-control"
+                               style="border-radius:10px;border:2px solid #e8e8e8;
+                                      font-weight:600;color:#333;">
+                    </div>
+                </div>
+
+                <!-- Быстрые периоды -->
+                <div class="mt-3">
+                    <div class="small text-muted mb-2">Быстрый выбор:</div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="pdf-period-btn" onclick="setPdfPeriod('week')">Неделя</button>
+                        <button type="button" class="pdf-period-btn" onclick="setPdfPeriod('month')">Месяц</button>
+                        <button type="button" class="pdf-period-btn" onclick="setPdfPeriod('quarter')">Квартал</button>
+                        <button type="button" class="pdf-period-btn" onclick="setPdfPeriod('year')">Год</button>
+                        <button type="button" class="pdf-period-btn" onclick="setPdfPeriod('all')">Всё время</button>
+                    </div>
+                </div>
+
+                <!-- Итоговая строка с периодом -->
+                <div id="pdfPeriodPreview" class="mt-3 px-3 py-2"
+                     style="background:#f5f3ff;border-radius:10px;border:1.5px solid #e0d9ff;
+                            font-size:.83rem;color:#6d28d9;font-weight:600;display:none;">
+                </div>
+
+                <div id="pdfDateError" class="alert alert-danger py-2 mt-2 mb-0 small" style="display:none;"></div>
+            </div>
+
+            <!-- Футер -->
+            <div class="modal-footer border-0" style="padding:0 28px 24px;">
+                <button type="button" class="btn btn-outline-secondary rounded-3 px-4"
+                        data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn text-white fw-bold rounded-3 px-4"
+                        id="pdfConfirmBtn"
+                        style="background:var(--accent-grd);border:none;
+                               box-shadow:0 4px 14px rgba(124,58,237,.3);"
+                        onclick="submitPdfForm()">
+                    <i class="fas fa-file-pdf me-2"></i>Сформировать PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.pdf-period-btn {
+    padding:4px 14px;border-radius:20px;
+    border:1.5px solid #ddd;background:#fff;
+    font-size:.78rem;font-weight:600;color:#555;
+    cursor:pointer;transition:all .15s;
+}
+.pdf-period-btn:hover, .pdf-period-btn.active {
+    border-color:var(--accent);background:#f5f3ff;color:var(--accent);
+}
+</style>
+
+<script>
+(function() {
+    let _pdfTargetFormId = null;
+
+    // Открыть модал для конкретной формы
+    window.openPdfModal = function(formId, title) {
+        _pdfTargetFormId = formId;
+        document.getElementById('pdfDateModalTitle').textContent = title || 'Экспорт PDF';
+        document.getElementById('pdfDateError').style.display = 'none';
+
+        // Дефолт: начало текущего месяца — сегодня
+        const today   = new Date();
+        const firstDM = new Date(today.getFullYear(), today.getMonth(), 1);
+        document.getElementById('pdfStartDate').value = fmtDate(firstDM);
+        document.getElementById('pdfEndDate').value   = fmtDate(today);
+
+        updatePeriodPreview();
+        document.querySelectorAll('.pdf-period-btn').forEach(b => b.classList.remove('active'));
+
+        new bootstrap.Modal(document.getElementById('pdfDateModal')).show();
+    };
+
+    // Быстрые периоды
+    window.setPdfPeriod = function(period) {
+        const today = new Date();
+        let start, end = today;
+        if (period === 'week') {
+            start = new Date(today); start.setDate(today.getDate() - 6);
+        } else if (period === 'month') {
+            start = new Date(today.getFullYear(), today.getMonth(), 1);
+        } else if (period === 'quarter') {
+            const q = Math.floor(today.getMonth() / 3);
+            start = new Date(today.getFullYear(), q * 3, 1);
+        } else if (period === 'year') {
+            start = new Date(today.getFullYear(), 0, 1);
+        } else if (period === 'all') {
+            start = new Date(2020, 0, 1);
+        }
+        document.getElementById('pdfStartDate').value = fmtDate(start);
+        document.getElementById('pdfEndDate').value   = fmtDate(end);
+        document.querySelectorAll('.pdf-period-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        updatePeriodPreview();
+    };
+
+    // Обновить превью периода
+    function updatePeriodPreview() {
+        const s = document.getElementById('pdfStartDate').value;
+        const e = document.getElementById('pdfEndDate').value;
+        const el = document.getElementById('pdfPeriodPreview');
+        if (s && e) {
+            const ds = new Date(s), de = new Date(e);
+            const days = Math.round((de - ds) / 86400000) + 1;
+            el.style.display = 'block';
+            el.innerHTML = `<i class="fas fa-calendar-alt me-1"></i>` +
+                `${fmtDateRu(ds)} — ${fmtDateRu(de)}` +
+                `<span style="color:#999;font-weight:400;margin-left:8px;">(${days} дн.)</span>`;
+        } else {
+            el.style.display = 'none';
+        }
+    }
+
+    document.getElementById('pdfStartDate').addEventListener('change', updatePeriodPreview);
+    document.getElementById('pdfEndDate').addEventListener('change', updatePeriodPreview);
+
+    // Подтвердить и отправить форму
+    window.submitPdfForm = function() {
+        const start = document.getElementById('pdfStartDate').value;
+        const end   = document.getElementById('pdfEndDate').value;
+        const errEl = document.getElementById('pdfDateError');
+        errEl.style.display = 'none';
+
+        if (!start || !end) {
+            errEl.textContent = 'Укажите обе даты'; errEl.style.display = 'block'; return;
+        }
+        if (new Date(start) > new Date(end)) {
+            errEl.textContent = 'Дата начала не может быть позже даты окончания';
+            errEl.style.display = 'block'; return;
+        }
+
+        const form = document.getElementById(_pdfTargetFormId);
+        if (!form) return;
+
+        // Обновляем или создаём hidden-поля startDate / endDate
+        setHidden(form, 'startDate', start);
+        setHidden(form, 'endDate',   end);
+
+        bootstrap.Modal.getInstance(document.getElementById('pdfDateModal')).hide();
+        form.submit();
+    };
+
+    function setHidden(form, name, value) {
+        let inp = form.querySelector(`input[name="${name}"]`);
+        if (!inp) {
+            inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = name;
+            form.appendChild(inp);
+        }
+        inp.value = value;
+    }
+
+    function fmtDate(d) {
+        return d.getFullYear() + '-' +
+               String(d.getMonth()+1).padStart(2,'0') + '-' +
+               String(d.getDate()).padStart(2,'0');
+    }
+
+    function fmtDateRu(d) {
+        const M = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+        return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear();
+    }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,155 @@
+﻿@model VetClinicWeb.Models.Appointment
+@{
+    ViewData["Title"] = "Редактирование записи";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var alreadyPaid  = (decimal)(ViewBag.AlreadyPaid ?? 0m);
+    var totalCostVal = Model.TotalCost ?? 0m;
+    var remaining    = totalCostVal - alreadyPaid;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">✏️ Редактирование записи</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            ⚠️ @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="EditAppointment" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="ClientId" />
+                        <input type="hidden" asp-for="AnimalId" />
+                        <input type="hidden" asp-for="CreatedAt" />
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Животное</label>
+                                <input type="text" class="form-control" value="@(Model.Animal?.Name ?? "—")" readonly disabled />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Владелец</label>
+                                <input type="text" class="form-control" value="@(Model.Client?.FullName ?? "—")" readonly disabled />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ServiceId" class="form-label">Услуга</label>
+                            <select asp-for="ServiceId" class="form-select" id="ServiceSelect">
+                                <option value="">-- Выберите услугу --</option>
+                                @if (ViewBag.Services != null)
+                                {
+                                    foreach (var service in ViewBag.Services)
+                                    {
+                                        <option value="@service.Id" data-price="@service.Price" selected="@(Model.ServiceId == service.Id ? "selected" : null)">
+                                            @service.Name (@service.Price.ToString("N0") сом)
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="VetId" class="form-label">Ветеринарный врач</label>
+                            <select asp-for="VetId" class="form-select">
+                                <option value="">-- Не назначен --</option>
+                                @if (ViewBag.Doctors != null)
+                                {
+                                    foreach (var doctor in ViewBag.Doctors)
+                                    {
+                                        <option value="@doctor.Id" selected="@(Model.VetId == doctor.Id ? "selected" : null)">
+                                            @doctor.FullName
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AppointDate" class="form-label">Дата приёма</label>
+                                <input asp-for="AppointDate" class="form-control" type="date" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Status" class="form-label">Статус</label>
+                                <select asp-for="Status" class="form-select">
+                                    <option value="Ожидание">Ожидание</option>
+                                    <option value="В процессе">В процессе</option>
+                                    <option value="Завершён">Завершён</option>
+                                    <option value="Отменён">Отменён</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Complaints" class="form-label">Жалобы</label>
+                            <textarea asp-for="Complaints" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="TotalCost" class="form-label">Полная стоимость (сом)</label>
+                            <input asp-for="TotalCost" class="form-control" type="number" step="100" min="0" id="TotalCost" />
+                        </div>
+
+                        <!-- Блок предоплаты -->
+                        <div class="card mb-3" style="border:1.5px solid #e0d7ff !important;background:#faf8ff;">
+                            <div class="card-body py-3">
+                                <div class="fw-semibold mb-2" style="color:#7c3aed;">💳 Информация об оплате</div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-sm-4">
+                                        <div style="font-size:.72rem;color:#7c7a8e;text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Уже оплачено</div>
+                                        <div style="font-size:1.1rem;font-weight:800;color:#15803d;">@alreadyPaid.ToString("N0") сом</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div style="font-size:.72rem;color:#7c7a8e;text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Остаток к оплате</div>
+                                        <div style="font-size:1.1rem;font-weight:800;color:@(remaining > 0 ? "#d97706" : "#15803d");">
+                                            @(remaining > 0 ? remaining.ToString("N0") + " сом" : "✓ Оплачено полностью")
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div style="font-size:.72rem;color:#7c7a8e;text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Предоплата при записи</div>
+                                        <div style="font-size:1.1rem;font-weight:800;color:#6366f1;">@Model.PrepaymentAmount.ToString("N0") сом</div>
+                                    </div>
+                                </div>
+                                <div class="mb-0">
+                                    <label class="form-label mb-1" style="font-size:.8rem;">Добавить предоплату / доп. взнос (сом)</label>
+                                    <input asp-for="PrepaymentAmount" class="form-control form-control-sm" type="number"
+                                           step="100" min="0" id="PrepaymentAmount"
+                                           style="max-width:220px;" />
+                                    <small class="text-muted">Если увеличить сумму — разница будет зафиксирована как доход немедленно</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Appointments")" class="btn btn-secondary">← Назад</a>
+                            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Автоматическое обновление стоимости при выборе услуги
+        document.getElementById('ServiceSelect').addEventListener('change', function() {
+            var selectedOption = this.options[this.selectedIndex];
+            var price = selectedOption.getAttribute('data-price');
+            if (price && document.getElementById('TotalCost').value === '0') {
+                document.getElementById('TotalCost').value = price;
+            }
+        });
+    </script>
+}
